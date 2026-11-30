@@ -1,7 +1,7 @@
 ---
 id: T006
 title: Frontend: difficulty control + Sync Quercus button
-state: review
+state: merged
 deps: T001
 milestone: 1
 machine: erebus
@@ -28,3 +28,5 @@ prep hours optional (blank = auto), and add a "Sync Quercus" button that shows c
 - Interfaces: ARCH Modules rows for tasks.js and routes/quercus.js (request/response shapes).
 
 ## Log
+
+- 11-29 19:42 merged by queue, tests green
