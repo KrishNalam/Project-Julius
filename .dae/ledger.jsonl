@@ -72,3 +72,4 @@
 {"actor": "liaison", "event": "set", "task": "T014", "state": "review", "note": "", "ts": "2026-11-29T20:40:48"}
 {"actor": "liaison", "event": "set", "task": "T016", "note": "PASS; merge held until T014+T015 merged", "ts": "2026-11-29T20:40:55"}
 {"actor": "liaison", "event": "set", "task": "T013", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T20:41:51"}
+{"actor": "liaison", "event": "set", "task": "T014", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T20:42:41"}

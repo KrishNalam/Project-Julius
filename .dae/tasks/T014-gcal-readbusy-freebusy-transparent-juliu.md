@@ -1,7 +1,7 @@
 ---
 id: T014
 title: gcal.readBusy (freebusy) + transparent Julius events + busy status in settings + gcalMock freebusy
-state: review
+state: merged
 deps: 
 milestone: 3
 machine: erebus
@@ -39,3 +39,5 @@ events transparent so they never count as busy, expose busy-read status in setti
 - T015 depends on this task for `readBusy` + the mock; keep the signatures exact.
 
 ## Log
+
+- 11-29 20:42 merged by queue, tests green
