@@ -30,3 +30,5 @@ keyed by Canvas assignment id with derived difficulty, replan, and return counts
 - Interfaces: ARCH "Sync semantics", "Canvas (Quercus) contract", "Data model".
 
 ## Log
+
+- Liaison note (from T003): `fetchQuercusItems` result array carries `.skipped = [{courseId, courseCode, status}]` for courses that returned 403/404; include `skipped` in the sync response JSON. 401 → QuercusAuthError, other upstream errors → 502.
