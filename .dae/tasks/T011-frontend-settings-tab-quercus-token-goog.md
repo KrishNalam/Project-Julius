@@ -1,7 +1,7 @@
 ---
 id: T011
 title: Frontend Settings tab (Quercus token, Google account, calendar picker)
-state: review
+state: merged
 deps: 
 milestone: 2
 machine: erebus
@@ -34,3 +34,4 @@ email, Connect / Switch account / Disconnect / Sync now), and a target-calendar 
 ## Log
 
 - 11-29 20:07 PASS; merge held until T008+T010 merged (live app tracks main)
+- 11-29 20:13 merged by queue, tests green
