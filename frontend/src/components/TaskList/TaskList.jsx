@@ -5,7 +5,15 @@ import './TaskList.scss'
 const getPriorityClass = (priority) =>
     priority ? `${priority}-priority` : ''
 
-const TaskList = ({ tasks, onToggleTask, onDeleteTask, onToggleFlag }) => {
+const DIFFICULTIES = [1, 2, 3, 4, 5]
+
+const TaskList = ({
+    tasks,
+    onToggleTask,
+    onDeleteTask,
+    onToggleFlag,
+    onSetDifficulty,
+}) => {
     if (tasks.length === 0) {
         return (
             <div className="empty-state">
@@ -35,7 +43,14 @@ const TaskList = ({ tasks, onToggleTask, onDeleteTask, onToggleFlag }) => {
                     }`}
                 >
                     <div className="task-content">
-                        <div className="task-title">{task.title}</div>
+                        <div className="task-title">
+                            {task.quercus?.courseCode && (
+                                <span className="course-code">
+                                    {task.quercus.courseCode}
+                                </span>
+                            )}
+                            {task.title}
+                        </div>
                         {task.description && (
                             <div className="task-description">
                                 {task.description}
@@ -51,9 +66,34 @@ const TaskList = ({ tasks, onToggleTask, onDeleteTask, onToggleFlag }) => {
                             >
                                 Due: {formatDueDate(task.dueDate)}
                             </span>
+                            <span
+                                className={`difficulty-badge level-${
+                                    task.difficulty ?? 3
+                                }`}
+                                title={`Difficulty ${task.difficulty ?? 3} of 5`}
+                            >
+                                D{task.difficulty ?? 3}
+                            </span>
                         </div>
                     </div>
                     <div className="task-actions">
+                        {onSetDifficulty && (
+                            <select
+                                className="difficulty-select"
+                                value={task.difficulty ?? 3}
+                                onChange={(e) =>
+                                    onSetDifficulty(task, Number(e.target.value))
+                                }
+                                title="Override difficulty"
+                                aria-label="Difficulty"
+                            >
+                                {DIFFICULTIES.map((n) => (
+                                    <option key={n} value={n}>
+                                        {n}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
                         {onToggleFlag && task.dueDate && (
                             <button
                                 className={`task-btn flag-btn ${
@@ -62,7 +102,11 @@ const TaskList = ({ tasks, onToggleTask, onDeleteTask, onToggleFlag }) => {
                                 onClick={() => onToggleFlag(task)}
                                 title={
                                     task.needsPrep
-                                        ? `Flagged — ${task.prepHours}h prep scheduled`
+                                        ? `Flagged — ${
+                                              task.prepHours == null
+                                                  ? 'auto'
+                                                  : `${task.prepHours}h`
+                                          } prep scheduled`
                                         : 'Flag for prep time'
                                 }
                             >
