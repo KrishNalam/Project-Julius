@@ -49,6 +49,16 @@
     color: $light-color;
 }
 
+.course-code {
+    margin-right: $spacing-xs;
+    padding: 1px $spacing-xs;
+    border-radius: $border-radius;
+    background: $secondary-dark-color;
+    color: $gray-color;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
 .task-description {
     font-size: 0.875rem;
     color: $gray-color;
@@ -64,6 +74,37 @@
         color: $danger-color;
         font-weight: 500;
     }
+}
+
+.difficulty-badge {
+    padding: 0 $spacing-xs;
+    border-radius: $border-radius;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: $secondary-dark-color;
+    color: $light-color;
+
+    &.level-4 {
+        color: $warning-color;
+    }
+
+    &.level-5 {
+        color: $danger-color;
+    }
+
+    &.level-1,
+    &.level-2 {
+        color: $secondary-color;
+    }
+}
+
+.difficulty-select {
+    padding: 2px $spacing-xs;
+    border-radius: $border-radius;
+    background: $secondary-dark-color;
+    color: $light-color;
+    border: 1px solid transparent;
+    font-size: 0.8125rem;
 }
 
 .task-actions {

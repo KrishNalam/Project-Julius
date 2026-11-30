@@ -7,20 +7,26 @@ const TaskForm = ({ onAddTask, initialDueDate = '' }) => {
     const [dueDate, setDueDate] = useState(initialDueDate)
     const [priority, setPriority] = useState('medium')
     const [needsPrep, setNeedsPrep] = useState(false)
-    const [prepHours, setPrepHours] = useState(1)
+    const [difficulty, setDifficulty] = useState(3)
+    const [prepHours, setPrepHours] = useState('') // blank = auto from difficulty
 
     const handleSubmit = (e) => {
         e.preventDefault()
         if (!title.trim()) return
 
-        onAddTask({
+        const task = {
             title: title.trim(),
             description: description.trim(),
             dueDate,
             priority,
             needsPrep,
-            prepHours: Number(prepHours) || 1,
-        })
+            difficulty: Number(difficulty),
+        }
+        // Blank prep hours = let the planner derive them from difficulty
+        if (prepHours !== '' && Number(prepHours) > 0) {
+            task.prepHours = Number(prepHours)
+        }
+        onAddTask(task)
 
         // Reset form
         setTitle('')
@@ -28,7 +34,8 @@ const TaskForm = ({ onAddTask, initialDueDate = '' }) => {
         setDueDate(initialDueDate)
         setPriority('medium')
         setNeedsPrep(false)
-        setPrepHours(1)
+        setDifficulty(3)
+        setPrepHours('')
     }
 
     return (
@@ -78,6 +85,21 @@ const TaskForm = ({ onAddTask, initialDueDate = '' }) => {
                         <option value="high">High</option>
                     </select>
                 </div>
+
+                <div className="form-group">
+                    <label htmlFor="difficulty">Difficulty</label>
+                    <select
+                        id="difficulty"
+                        value={difficulty}
+                        onChange={(e) => setDifficulty(Number(e.target.value))}
+                    >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                            <option key={n} value={n}>
+                                {n}
+                            </option>
+                        ))}
+                    </select>
+                </div>
             </div>
 
             <div className="prep-row">
@@ -97,9 +119,10 @@ const TaskForm = ({ onAddTask, initialDueDate = '' }) => {
                             max="40"
                             step="0.5"
                             value={prepHours}
+                            placeholder="auto"
                             onChange={(e) => setPrepHours(e.target.value)}
                         />
-                        hours of prep
+                        hours of prep (blank = auto)
                     </label>
                 )}
             </div>

@@ -14,6 +14,7 @@ import Documents from './components/Documents/Documents'
 import Planner from './components/Planner/Planner'
 import Auth from './components/Auth/Auth'
 import GoogleSync from './components/GoogleSync/GoogleSync'
+import QuercusSync from './components/QuercusSync/QuercusSync'
 import { apiFetch, clearToken, getToken, withId } from './api'
 import './App.scss'
 
@@ -127,6 +128,17 @@ function App() {
         const updated = await apiFetch(`/api/tasks/${task.id}`, {
             method: 'PATCH',
             body: { needsPrep: !task.needsPrep },
+        })
+        setTasks((prev) =>
+            prev.map((t) => (t.id === task.id ? withId(updated) : t))
+        )
+        await refreshPlan()
+    }
+
+    const setTaskDifficulty = async (task, difficulty) => {
+        const updated = await apiFetch(`/api/tasks/${task.id}`, {
+            method: 'PATCH',
+            body: { difficulty },
         })
         setTasks((prev) =>
             prev.map((t) => (t.id === task.id ? withId(updated) : t))
@@ -256,11 +268,13 @@ function App() {
 
                     <div className="task-section">
                         <h2 className="section-title">Your Tasks</h2>
+                        <QuercusSync onSynced={loadData} />
                         <TaskList
                             tasks={tasks}
                             onToggleTask={toggleTask}
                             onDeleteTask={deleteTask}
                             onToggleFlag={toggleTaskFlag}
+                            onSetDifficulty={setTaskDifficulty}
                         />
                     </div>
                 </div>
