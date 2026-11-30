@@ -30,3 +30,5 @@ Let the user edit in Julius what AC4 pushes to Google: task title/due date, even
 - Interfaces: ARCH routes table rows `PATCH /api/events/:id`, `/api/planner/slots/:id`; existing `PATCH /api/tasks/:id`.
 
 ## Log
+
+- Liaison (from T011 review): App.jsx should open the Settings tab when the URL has `?google=` (OAuth return), so the result message shows without a click.
