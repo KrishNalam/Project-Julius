@@ -56,3 +56,4 @@
 {"actor": "liaison", "event": "set", "task": "T009", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T20:14:58"}
 {"actor": "liaison", "event": "set", "task": "T012", "delegate": "71027508", "note": "", "ts": "2026-11-29T20:15:20"}
 {"actor": "liaison", "event": "set", "task": "T012", "state": "review", "note": "", "ts": "2026-11-29T20:16:33"}
+{"actor": "liaison", "event": "set", "task": "T012", "state": "merged", "note": "merged by queue, tests green; changed files outside 'Files touched': frontend/src/components/Documents/Documents.scss, frontend/src/components/Planner/Planner.scss, frontend/src/components/TaskList/TaskList.scss", "ts": "2026-11-29T20:18:29"}

@@ -1,7 +1,7 @@
 ---
 id: T012
 title: Frontend inline edits: task/event title+date, prep slot move/skip, sync-error badge
-state: review
+state: merged
 deps: T011
 milestone: 2
 machine: erebus
@@ -33,3 +33,5 @@ Let the user edit in Julius what AC4 pushes to Google: task title/due date, even
 ## Log
 
 - Liaison (from T011 review): App.jsx should open the Settings tab when the URL has `?google=` (OAuth return), so the result message shows without a click.
+
+- 11-29 20:18 merged by queue, tests green; changed files outside 'Files touched': frontend/src/components/Documents/Documents.scss, frontend/src/components/Planner/Planner.scss, frontend/src/components/TaskList/TaskList.scss
