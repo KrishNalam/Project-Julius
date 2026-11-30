@@ -1,1 +1,1 @@
-M1 DONE (6/6 merged, QA pass). Next: user picks M2 (Gmail) or backlog fixes in SPEC.md. Daedalus fixes listed in ~/Projects/Daedalus/DRYRUN.md.
+M2: T007+T011 running on erebus (delegate ids in ledger). Then T008/T009/T010 after T007, T012 after T011. App runs via systemd user units julius-backend/frontend.
