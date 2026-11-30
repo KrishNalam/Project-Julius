@@ -1,1 +1,1 @@
-T001,T002,T003,T006 merged + pushed origin. T004/T005 running on erebus (~/dae/wt/julius-<ID>). Next: review → merge → Phase 3 (QA, lessons, DRYRUN summary).
+M1: all 6 tasks merged + pushed origin. QA running (gemini, aether). Next: QA FAILs → tasks; lessons → LESSONS.md; DRYRUN summary to user.
