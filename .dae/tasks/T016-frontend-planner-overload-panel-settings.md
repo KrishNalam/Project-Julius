@@ -33,3 +33,5 @@ AC5: show overload warnings (affected items + a hint) in the Planner and busy-ti
   (LESSONS M2).
 
 ## Log
+
+- 11-29 20:40 PASS; merge held until T014+T015 merged
