@@ -1,7 +1,7 @@
 ---
 id: T016
 title: Frontend: Planner overload panel + Settings busy-time status
-state: review
+state: merged
 deps: 
 milestone: 3
 machine: erebus
@@ -35,3 +35,4 @@ AC5: show overload warnings (affected items + a hint) in the Planner and busy-ti
 ## Log
 
 - 11-29 20:40 PASS; merge held until T014+T015 merged
+- 11-29 20:48 merged by queue, tests green
