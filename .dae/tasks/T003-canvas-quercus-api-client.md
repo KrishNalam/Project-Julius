@@ -1,7 +1,7 @@
 ---
 id: T003
 title: Canvas (Quercus) API client
-state: doing
+state: review
 deps: T001
 milestone: 1
 machine: erebus
