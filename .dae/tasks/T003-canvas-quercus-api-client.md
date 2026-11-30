@@ -1,11 +1,11 @@
 ---
 id: T003
 title: Canvas (Quercus) API client
-state: todo
+state: doing
 deps: T001
 milestone: 1
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test -- --test-name-pattern=canvas
 ---
