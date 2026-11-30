@@ -1,11 +1,11 @@
 ---
 id: T007
 title: gcal service core: pushItem/removeItem/syncAll + sync-error fields + googleapis mock
-state: todo
+state: doing
 deps: 
 milestone: 2
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test
 ---
