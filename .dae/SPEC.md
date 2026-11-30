@@ -47,3 +47,4 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - T006 nit: TaskList shows courseCode next to a title already prefixed '<courseCode>: ' by sync → course shown twice (fix in M2 or QA follow-up)
 - T004: concurrent syncs → unique-index 500 (L); `courses` count misses courses with zero assignments (L)
 - PATCH /api/tasks/:id accepts empty title server-side (L, from T012)
+- Planner.jsx:104 skip error opens edit form with stale draft (L, T012 nit)
