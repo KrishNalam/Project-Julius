@@ -1,11 +1,11 @@
 ---
 id: T015
 title: Scheduler v2: busy-aware, most-constrained-first, 21-day overflow, overload report
-state: todo
+state: doing
 deps: T014
 milestone: 3
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test -- --test-name-pattern="scheduler|planner"
 ---
