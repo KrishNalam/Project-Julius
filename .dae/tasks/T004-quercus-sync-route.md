@@ -1,7 +1,7 @@
 ---
 id: T004
 title: Quercus sync route
-state: doing
+state: review
 deps: T002, T003
 milestone: 1
 machine: erebus
