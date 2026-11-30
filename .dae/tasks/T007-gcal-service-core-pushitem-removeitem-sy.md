@@ -1,7 +1,7 @@
 ---
 id: T007
 title: gcal service core: pushItem/removeItem/syncAll + sync-error fields + googleapis mock
-state: review
+state: merged
 deps: 
 milestone: 2
 machine: erebus
@@ -43,3 +43,5 @@ events be edited (title/date), and ship the shared googleapis test stub every ot
 - Interfaces: ARCH "Data model", "services/googleCalendar.js", "Direct edits (AC4)", "Test strategy (M2)".
 
 ## Log
+
+- 11-29 20:08 merged by queue, tests green; changed files outside 'Files touched': backend/models/Event.js, backend/models/PrepSlot.js, backend/models/Task.js, backend/models/User.js, backend/routes/events.js, backend/routes/google.js, backend/routes/tasks.js, backend/services/scheduler.js, backend/tests/gcal.test.js, backend/tests/gcalMock.js
