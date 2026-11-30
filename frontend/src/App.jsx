@@ -6,6 +6,7 @@ import {
     ListTodo,
     Loader2,
     LogOut,
+    Settings as SettingsIcon,
 } from 'lucide-react'
 import TaskForm from './components/TaskForm/TaskForm'
 import TaskList from './components/TaskList/TaskList'
@@ -13,7 +14,7 @@ import Calendar from './components/Calendar/Calendar'
 import Documents from './components/Documents/Documents'
 import Planner from './components/Planner/Planner'
 import Auth from './components/Auth/Auth'
-import GoogleSync from './components/GoogleSync/GoogleSync'
+import Settings from './components/Settings/Settings'
 import QuercusSync from './components/QuercusSync/QuercusSync'
 import { apiFetch, clearToken, getToken, withId } from './api'
 import './App.scss'
@@ -246,6 +247,13 @@ function App() {
                         <CalendarClock size={18} />
                         Planner
                     </button>
+                    <button
+                        className={`nav-btn ${view === 'settings' ? 'active' : ''}`}
+                        onClick={() => setView('settings')}
+                    >
+                        <SettingsIcon size={18} />
+                        Settings
+                    </button>
                     <div className="user-menu">
                         <span className="user-email">{user.email}</span>
                         <button
@@ -281,18 +289,15 @@ function App() {
             )}
 
             {view === 'calendar' && (
-                <>
-                    <GoogleSync />
-                    <Calendar
-                        tasks={tasks}
-                        events={events}
-                        prepSlots={prepSlots}
-                        onAddTask={addTask}
-                        onToggleTask={toggleTask}
-                        onDeleteTask={deleteTask}
-                        onDeleteEvent={deleteEvent}
-                    />
-                </>
+                <Calendar
+                    tasks={tasks}
+                    events={events}
+                    prepSlots={prepSlots}
+                    onAddTask={addTask}
+                    onToggleTask={toggleTask}
+                    onDeleteTask={deleteTask}
+                    onDeleteEvent={deleteEvent}
+                />
             )}
 
             {view === 'documents' && (
@@ -304,6 +309,8 @@ function App() {
                     onToggleEventFlag={toggleEventFlag}
                 />
             )}
+
+            {view === 'settings' && <Settings onQuercusSaved={loadData} />}
 
             {view === 'planner' && (
                 <Planner
