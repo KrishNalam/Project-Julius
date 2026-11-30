@@ -1,0 +1,124 @@
+@import '../../styles/variables';
+@import '../../styles/mixins';
+
+.settings {
+    display: grid;
+    gap: $spacing-xl;
+    max-width: 640px;
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: $spacing-sm;
+    }
+}
+
+.settings-card {
+    @include card;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-md;
+
+    .section-title {
+        margin-bottom: 0;
+    }
+}
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+}
+
+.settings-token-status {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+    font-size: 0.875rem;
+
+    code {
+        color: $light-color;
+        letter-spacing: 0.05em;
+    }
+}
+
+.settings-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-md;
+}
+
+.settings-connected {
+    display: flex;
+    align-items: center;
+    gap: $spacing-xs;
+    color: $secondary-color;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.settings-calendar {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+    padding-top: $spacing-md;
+    border-top: 1px solid $gray-color;
+
+    select {
+        flex: 1;
+        min-width: 200px;
+    }
+}
+
+.settings-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-sm;
+}
+
+.settings-btn {
+    @include button-reset;
+    @include flex-center;
+    gap: $spacing-xs;
+    padding: $spacing-xs $spacing-md;
+    border-radius: $border-radius;
+    background-color: $dark-color;
+    color: $light-color;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.2s, opacity 0.2s;
+
+    &:hover:not(:disabled) {
+        background-color: lighten($dark-color, 8%);
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    &.primary {
+        background-color: $primary-color;
+        color: white;
+
+        &:hover:not(:disabled) {
+            background-color: darken($primary-color, 8%);
+        }
+    }
+
+    &.subtle {
+        color: $gray-color;
+    }
+}
+
+.settings-note,
+.settings-message {
+    font-size: 0.8125rem;
+    color: $gray-color;
+}
+
+.settings-message.error {
+    color: $danger-color;
+}
