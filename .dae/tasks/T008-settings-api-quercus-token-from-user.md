@@ -1,11 +1,11 @@
 ---
 id: T008
 title: Settings API + Quercus token from user
-state: todo
+state: doing
 deps: T007
 milestone: 2
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test
 ---
