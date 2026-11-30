@@ -1,7 +1,7 @@
 ---
 id: T010
 title: Google account + calendar choice routes, calendar move
-state: review
+state: merged
 deps: T007
 milestone: 2
 machine: erebus
@@ -34,3 +34,5 @@ future Julius-owned events when the calendar changes.
 - Interfaces: ARCH routes table (google rows), "Calendar switch (AC5, T010)".
 
 ## Log
+
+- 11-29 20:13 merged by queue, tests green
