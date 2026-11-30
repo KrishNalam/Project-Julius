@@ -1,7 +1,7 @@
 ---
 id: T010
 title: Google account + calendar choice routes, calendar move
-state: doing
+state: review
 deps: T007
 milestone: 2
 machine: erebus
