@@ -36,3 +36,4 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - addRule in App.jsx appends instead of replacing working-hours/daily-cap → ghost rule, 404 on delete (M).
 - Document import titles = matched date text ("next Friday") (M).
 - Null user with valid JWT → 500; malformed dueDate → NaN keys (L).
+- T006 nit: TaskList shows courseCode next to a title already prefixed '<courseCode>: ' by sync → course shown twice (fix in M2 or QA follow-up)
