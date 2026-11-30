@@ -8,6 +8,7 @@ machine: erebus
 model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test -- --test-name-pattern="gcal|settings"
+delegate: 69f98ad9
 ---
 
 ## Goal
