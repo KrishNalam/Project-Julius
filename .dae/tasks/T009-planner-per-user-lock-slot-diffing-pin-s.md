@@ -1,7 +1,7 @@
 ---
 id: T009
 title: Planner: per-user lock, slot diffing, pin/skip slot routes
-state: doing
+state: review
 deps: T007
 milestone: 2
 machine: erebus
