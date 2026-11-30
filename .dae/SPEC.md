@@ -20,11 +20,19 @@ Single user (Krish), runs locally. Backend: Express 5 + Mongoose (backend/), fro
 ## Non-goals (M1)
 Multi-user hardening, deployment, Gmail, LLM features.
 
+## Milestone 2 (this build) — Settings UI + direct Google Calendar control
+- AC1: Settings page (frontend route/tab) where the user enters and saves: Quercus token + base URL (stored on the User doc, never returned in full — masked like `••••abcd`), and sees Google connection status. `POST /api/quercus/sync` uses the user's saved token, falling back to env QUERCUS_TOKEN.
+- AC2: Choose the Google account: "Connect Google" always shows Google's account chooser (`prompt: 'select_account consent'`); "Switch account" disconnects and reconnects. Status shows the connected account email.
+- AC3: Choose the target calendar: `GET /api/google/calendars` lists the account's writable calendars (+ option "Create 'Julius' calendar"); `PUT /api/google/calendar {calendarId}` saves it. All pushes go to that calendar.
+- AC4: Direct edits: creating, editing (title/date/time) or deleting a task, event, or prep slot in Julius creates/patches/deletes the matching Google event immediately (events.insert / events.patch / events.delete), not only on a full sync. Google errors never lose the Julius-side change: the item is saved and marked `gcalSyncError` with a retry on next sync.
+- AC5: Switching calendar moves future Julius-owned events: deletes them from the old calendar and recreates them in the new one (ids updated); events Julius didn't create are never touched.
+- AC6: Tests mock googleapis (no network); `npm test` stays green.
+
 ## Future milestones (record — not built yet)
-- M2: Gmail read-only (OAuth, gmail.readonly) → LLM (Claude API, Haiku) extracts events/deadlines from emails → proposed events the user confirms; planner reschedules prep/gym around them.
-- M3: "Tell Julius" chat — natural-language facts/preferences ("gym MWF evenings", "MAT137 midterm is hard") stored as rules/overrides via Claude API tool calls.
-- M4: Study overview — from syllabus (Quercus files/pages + uploaded docs) and test coverage, LLM produces a per-prep-block "what to study" plan attached to each PrepSlot.
-- M5: Habit blocks (gym, meals, sleep) as flexible recurring rules the scheduler places around fixed events.
+- M3: Gmail read-only (OAuth, gmail.readonly) → LLM (Claude API, Haiku) extracts events/deadlines from emails → proposed events the user confirms; planner reschedules prep/gym around them.
+- M4: "Tell Julius" chat — natural-language facts/preferences ("gym MWF evenings", "MAT137 midterm is hard") stored as rules/overrides via Claude API tool calls.
+- M5: Study overview — from syllabus (Quercus files/pages + uploaded docs) and test coverage, LLM produces a per-prep-block "what to study" plan attached to each PrepSlot.
+- M6: Habit blocks (gym, meals, sleep) as flexible recurring rules the scheduler places around fixed events.
 - Later: background re-planning (cron) when new emails/assignments arrive; push to Google Calendar automatically.
 
 ## Constraints
