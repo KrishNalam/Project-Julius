@@ -1,7 +1,7 @@
 ---
 id: T002
 title: Difficulty service + Task schema + tasks routes
-state: doing
+state: review
 deps: T001
 milestone: 1
 machine: erebus
