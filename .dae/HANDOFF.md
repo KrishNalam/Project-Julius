@@ -1,1 +1,1 @@
-M2 DONE (T007-T012 merged, QA 6/6 pass, 92 tests). Next: user picks M3 (Gmail) or backlog.
+M3: T013/T014/T016 running on erebus. T015 after T014. Hold T016 merge until T014+T015 merged.
