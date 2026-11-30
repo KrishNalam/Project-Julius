@@ -12,12 +12,17 @@ const nullable = (v) => (v == null ? null : v)
 // POST /api/quercus/sync — pull assignments from Canvas and upsert Tasks (never deletes)
 router.post('/sync', async (req, res, next) => {
     try {
-        // Env is read per request
-        const token = process.env.QUERCUS_TOKEN
+        // Saved user token wins over env; env is read per request
+        const userId = req.userId
+        const user = await User.findById(userId)
+        const token = user?.quercus?.token || process.env.QUERCUS_TOKEN
         if (!token) {
-            return res.status(400).json({ error: 'QUERCUS_TOKEN is not set in backend/.env' })
+            return res.status(400).json({
+                error: 'No Quercus token — add one in Settings or set QUERCUS_TOKEN in backend/.env',
+            })
         }
-        const baseUrl = process.env.QUERCUS_BASE_URL || 'https://q.utoronto.ca'
+        const baseUrl =
+            user?.quercus?.baseUrl || process.env.QUERCUS_BASE_URL || 'https://q.utoronto.ca'
 
         // Fetch everything before writing anything, so an upstream failure leaves the DB untouched
         let items
@@ -31,7 +36,6 @@ router.post('/sync', async (req, res, next) => {
         }
         const skipped = items.skipped || []
 
-        const userId = req.userId
         const existing = await Task.find({
             userId,
             'quercus.assignmentId': { $in: items.map((i) => i.assignmentId) },
@@ -89,7 +93,6 @@ router.post('/sync', async (req, res, next) => {
             updated++
         }
 
-        const user = await User.findById(userId)
         await replanAndSync(user)
 
         // Courses seen = distinct courses with fetched items plus those skipped (403/404)
