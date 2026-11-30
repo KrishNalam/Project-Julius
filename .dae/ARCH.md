@@ -144,14 +144,135 @@ set `gcalSyncError`, `failed++` (next sync deletes the old copy and inserts in t
 
 ## Milestones
 1. M1 ✅ T001–T006.
-2. M2 (detailed): Settings UI + direct Google Calendar control — T007–T012.
-3. M3: Gmail read-only → Claude Haiku extracts deadlines → user-confirmed events.
-4. M4: "Tell Julius" chat → rules/overrides via Claude tool calls.
-5. M5: Study overview per PrepSlot.
-6. M6: Habit blocks as flexible recurring rules.
+2. M2 ✅ T007–T012.
+3. M3 (detailed below): Planning v2 — T013–T016.
+4. M4: Gmail read-only → Claude Haiku extracts deadlines → user-confirmed events.
+5. M5: "Tell Julius" chat. 6. M6: Study overview per PrepSlot. 7. M7: Habit blocks.
 
 ## Risks
 - Live data: existing slots have no `pinned/skipped` (defaults false — fine). Existing tasks may hold gcalEventIds in
   "Project Julius"; first M2 replan with diffing keeps them.
 - `id_token` only arrives when `openid` scope is granted — existing connection has no email until reconnect (UI shows "reconnect to see account").
 - Frontend tasks (T011, T012) build against this doc only; `npm run build` doesn't exercise the API, so the reviewer must check request shapes by hand.
+
+---
+
+## M3 — Planning v2
+
+```
+ Quercus sync ──▶ routes/quercus.js ──▶ Task.updateMany(needsPrep=true unless needsPrepOverridden)   (T013)
+ PATCH task {needsPrep} ──▶ routes/tasks.js ──▶ needsPrepOverridden = true                          (T013)
+ replanAndSync(user) ──▶ replan(userId, { readBusy }) ──▶ gcal.readBusy ──▶ freebusy.query(primary + target)  (T014)
+        │  busy seeds occupiedByDate → most-constrained-first order → base window → extend to 21d → overload  (T015)
+        └──▶ GET /api/planner { slots, warnings, overload } ──▶ Planner overload panel; Settings busy status   (T016)
+```
+
+### Data model (T013)
+```js
+// Task
+needsPrepOverridden: { type: Boolean, default: false },   // user set needsPrep explicitly; sync never touches it
+```
+No User fields (busy status is in memory, see T014).
+
+### AC1 — prep for every Quercus item (T013)
+- `PATCH /api/tasks/:id`: `'needsPrep' in req.body` → also `task.needsPrepOverridden = true`.
+- `POST /api/quercus/sync` create: `needsPrep: !!item.dueDate` (no difficulty threshold). Update branch unchanged.
+- After the upsert loop, before `replanAndSync`, **every** sync runs (this is the backfill — idempotent, no flag):
+  ```js
+  const today = new Date().toLocaleDateString('en-CA')   // local 'YYYY-MM-DD'
+  await Task.updateMany(
+    { userId, source: 'quercus', needsPrep: false, needsPrepOverridden: { $ne: true },
+      completed: false, dueDate: { $gt: today } },
+    { $set: { needsPrep: true } })
+  ```
+  Re-running changes nothing; the 11 manually flipped live tasks are already true (untouched); a user's
+  explicit "no prep" (override) is never undone. Response shape unchanged.
+
+### AC2 — busy times (T014)
+`services/googleCalendar.js` additions:
+```js
+readBusy(user, fromKey, toKey) → Promise<null | { busyByDate: { [dateKey]: Array<[startMin, endMin]> }, error: string|null }>
+  // null if !isActive(user). NEVER throws.
+  // calendarApi(user).freebusy.query({ requestBody: {
+  //   timeMin: <fromKey 00:00 local>.toISOString(), timeMax: <toKey+1 day 00:00 local>.toISOString(),
+  //   timeZone: TIMEZONE, items: [...new Set(['primary', user.google.calendarId].filter(Boolean))].map(id => ({ id })) } })
+  // For each data.calendars[id]: errors?.length → error part `${id}: ${errors[0].reason}` (other calendars still used);
+  //   each busy {start, end} (ISO) → split at local midnights into [dateKey, startMin, endMin] pieces (day end = 1440);
+  //   drop pieces equal to [0, 1440] (all-day events, incl. Julius's own all-day task entries); push into busyByDate.
+  // error = joined parts or null. Whole call fails → { busyByDate: {}, error: err.message || 'Google Calendar error' }.
+  // Always records lastBusyRead.set(String(user._id), { at: new Date(), error }).
+busyStatus(user) → { on: isActive(user), lastReadAt: ISO string | null, error: string | null }
+  // ponytail: in-memory per process; resets on restart until the next planner read.
+```
+- **Excluding Julius's own events**: `toGcalEvent` and `toGcalSlotEvent` add `transparency: 'transparent'` → freebusy
+  ignores them. Legacy (opaque) Julius slots self-heal: the first M3 replan sees them busy, moves those blocks
+  (old Google events deleted, new transparent ones inserted), the next replan settles. Legacy all-day task events are
+  dropped by the all-day rule. `POST /api/google/sync` patches everything transparent immediately.
+- `GET /api/settings` `.google` gains `busy: gcal.busyStatus(user)`.
+- `tests/gcalMock.js` additions:
+  ```js
+  g.busy        // { [calendarId]: [{ start: ISO, end: ISO }] }  backing freebusy.query (default {})
+  g.busyErrors  // { [calendarId]: [{ domain: 'global', reason: 'notFound' }] } (default {})
+  g.addBusy(dateKey, 'HH:MM', 'HH:MM', calendarId = 'primary')  // pushes a local-time block onto g.busy[calendarId]
+  // api.freebusy.query({ requestBody }) → { data: { calendars: { [id]: { busy: g.busy[id] ?? [], errors?: g.busyErrors[id] } } } }
+  //   one entry per requestBody.items id; recorded in g.calls as 'freebusy.query'; g.failNext('freebusy.query') works.
+  ```
+
+### AC3/AC4 — scheduler v2 (T015)
+`replan(userId, { readBusy } = {})` — `readBusy?: (fromKey, toKey) => Promise<null | {busyByDate, error}>`.
+`replanAndSync(user)` passes `(from, to) => gcal.readBusy(user, from, to)`. Unit tests may pass a fake or nothing.
+1. Load as today. If items exist and `readBusy`: `res = await readBusy(todayKey, addDays(maxDueDate, -1))` inside
+   try/catch (a throw counts as `{ error: err.message }`). `res?.error` → warning
+   `"Couldn't read Google busy times (<error>) — planned without them."`. Busy pieces are pushed into
+   `occupiedByDate` (they do **not** count toward `usedByDate` / the daily cap). Then pinned/skipped as today.
+2. Per item: `remaining` as today; `baseDays` = due−1 back to lookback (difficulty / 14 for events), never before
+   today (as today); `extraDays` = the days before `baseDays` back to due−21, never before today, nearest-to-due first.
+3. **Order (AC3)** — computed once, after seeding busy + pinned, before any placement:
+   `capacity(day) = min(Σ freeIntervals(day) lengths, dailyCap − (usedByDate[day] ?? 0))` floored at 0;
+   `ratio = Σ capacity(baseDays) / remaining` (remaining < 30 → skip item). Sort ascending by ratio, then `dueDate`
+   asc, then `difficulty ?? 3` desc. Replaces the current due-date sort.
+4. Place: existing pass 0 (preferred) + all-day passes on `baseDays`. If `remaining >= 30`, run all-day passes over
+   `extraDays` (AC4). Still `>= 30` → overload entry. The `Could not fit…` warning is removed (overload replaces it).
+5. Return gains `overload`:
+   ```js
+   overload: [{ date,             // the due date shared by the unfit items, ascending
+                neededHours,      // Σ requested hours of those items
+                availableHours,   // Σ hours they actually got (placed + pinned)
+                items: [{ id, type /* 'task'|'event' */, title, dueDate, neededHours, placedHours }] }]
+   // hours rounded to 1 decimal; [] when everything fits
+   ```
+- `GET /api/planner` → `{ slots, warnings, overload }`.
+- Slot diffing, lock, pinned/skipped semantics unchanged.
+
+### Frontend (T016)
+- `App.jsx`: `refreshPlan` also stores `overload ?? []` (tolerate a backend without it) → `<Planner overload={…}>`.
+- `Planner.jsx`: when `overload.length`, a panel above warnings: per entry "<formatted date>: needs Xh, only Yh fit",
+  the items (title, placedHours/neededHours), and the hint "Raise your daily limit or widen working hours (rules
+  below)". Existing `warnings` list stays (now carries the busy-read failure).
+- `Settings.jsx` Google card: "Busy times: On · last read <time>" / "Off — connect Google" / error text, from
+  `settings.google.busy` (absent → render nothing).
+
+### Test strategy (M3)
+- Test files: `quercus.test.js` + `tasks.test.js` (T013), `gcal.test.js` + `settings.test.js` (T014),
+  `scheduler.test.js` + `planner.test.js` (T015). Mock changes only in `gcalMock.js` (T014; T015 depends on it).
+- With Google connected every replan now makes one `freebusy.query`; tests that assert "zero Google calls" count
+  `events.*` calls instead (planner.test.js "unchanged plan" test, T015).
+- AC6 lives in `planner.test.js` with dates relative to today (not hard-coded 2026-12-06).
+
+## Key decisions (M3)
+- Backfill = idempotent `updateMany` on every sync, guarded by `needsPrepOverridden`. Rejected: one-time flag on User /
+  startup migration (more code, and a flag can't tell pre-M3 explicit un-flags apart either).
+- Own-event exclusion via `transparency: 'transparent'` + dropping all-day busy. Rejected: subtracting own slot
+  intervals (would also hide a real meeting placed on top of a slot); events.list per calendar (SPEC says freebusy).
+- Constraint ratio computed once up front (static), not re-sorted after each placement.
+- Overload grouped by due date ("the day that's overloaded" = the day the unfit work is due).
+- Busy status kept in memory. Rejected: User fields (schema change for a status line).
+
+## Risks (M3)
+- Making Julius events transparent means prep blocks no longer show as "busy" to people viewing the user's
+  calendar (matters only if the target calendar is primary/shared).
+- One-time slot churn on the first M3 replan (legacy opaque slots move once, then settle).
+- Real all-day busy events (vacation) are ignored by the planner. `ponytail:` comment in readBusy; upgrade = keep
+  all-day blocks from calendars other than the target.
+- Horizon = today..latest due − 1 in one freebusy call; a task due months out widens the query (no cap).
+- Pre-M3 explicit un-flags of Quercus tasks (no override recorded) get re-flagged on first sync.
