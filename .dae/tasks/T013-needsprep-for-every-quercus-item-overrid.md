@@ -1,7 +1,7 @@
 ---
 id: T013
 title: needsPrep for every Quercus item + override flag + idempotent backfill on sync
-state: doing
+state: review
 deps: 
 milestone: 3
 machine: erebus

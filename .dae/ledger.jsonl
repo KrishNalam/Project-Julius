@@ -68,3 +68,4 @@
 {"actor": "liaison", "event": "set", "task": "T014", "delegate": "69f98ad9", "note": "", "ts": "2026-11-29T20:38:49"}
 {"actor": "liaison", "event": "set", "task": "T016", "delegate": "e397c979", "note": "", "ts": "2026-11-29T20:38:49"}
 {"actor": "liaison", "event": "set", "task": "T016", "state": "review", "note": "", "ts": "2026-11-29T20:39:31"}
+{"actor": "liaison", "event": "set", "task": "T013", "state": "review", "note": "", "ts": "2026-11-29T20:40:22"}
