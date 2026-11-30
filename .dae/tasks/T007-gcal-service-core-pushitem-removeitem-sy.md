@@ -1,7 +1,7 @@
 ---
 id: T007
 title: gcal service core: pushItem/removeItem/syncAll + sync-error fields + googleapis mock
-state: doing
+state: review
 deps: 
 milestone: 2
 machine: erebus
