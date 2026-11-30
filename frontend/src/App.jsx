@@ -51,6 +51,7 @@ function App() {
     const [rules, setRules] = useState([])
     const [prepSlots, setPrepSlots] = useState([])
     const [warnings, setWarnings] = useState([])
+    const [overload, setOverload] = useState([])
     // OAuth return lands on /?google=... — open Settings so the result shows without a click
     const [view, setView] = useState(() =>
         new URLSearchParams(window.location.search).has('google')
@@ -60,9 +61,14 @@ function App() {
 
     // The plan is regenerated server-side after every change — refetch it
     const refreshPlan = useCallback(async () => {
-        const { slots, warnings: planWarnings } = await apiFetch('/api/planner')
+        const {
+            slots,
+            warnings: planWarnings,
+            overload: planOverload,
+        } = await apiFetch('/api/planner')
         setPrepSlots(slots.map(withId))
         setWarnings(planWarnings)
+        setOverload(planOverload ?? [])
     }, [])
 
     const loadData = useCallback(async () => {
@@ -111,6 +117,7 @@ function App() {
         setRules([])
         setPrepSlots([])
         setWarnings([])
+        setOverload([])
         setView('tasks')
     }
 
@@ -355,6 +362,7 @@ function App() {
                     rules={rules}
                     slots={prepSlots}
                     warnings={warnings}
+                    overload={overload}
                     onAddRule={addRule}
                     onDeleteRule={deleteRule}
                     onUpdateSlot={updateSlot}

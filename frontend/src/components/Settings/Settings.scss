@@ -58,6 +58,22 @@
     font-weight: 500;
 }
 
+.settings-busy {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: $spacing-xs;
+    font-size: 0.875rem;
+
+    .settings-busy-text {
+        color: $light-color;
+
+        &.error {
+            color: $warning-color;
+        }
+    }
+}
+
 .settings-calendar {
     display: flex;
     flex-direction: column;
