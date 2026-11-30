@@ -6,6 +6,8 @@ const { replanAndSync } = require('../services/scheduler')
 
 const router = express.Router()
 
+const isValidDifficulty = (v) => Number.isInteger(v) && v >= 1 && v <= 5
+
 // GET /api/tasks
 router.get('/', async (req, res, next) => {
     try {
@@ -25,10 +27,14 @@ router.post('/', async (req, res, next) => {
             dueDate = '',
             priority = 'medium',
             needsPrep = false,
-            prepHours = 1,
+            prepHours = null,
+            difficulty = 3,
         } = req.body
         if (!title?.trim()) {
             return res.status(400).json({ error: 'Title is required' })
+        }
+        if (!isValidDifficulty(difficulty)) {
+            return res.status(400).json({ error: 'difficulty must be an integer from 1 to 5' })
         }
 
         const task = await Task.create({
@@ -39,6 +45,7 @@ router.post('/', async (req, res, next) => {
             priority,
             needsPrep,
             prepHours,
+            difficulty,
         })
 
         const user = await User.findById(req.userId)
@@ -66,10 +73,15 @@ router.patch('/:id', async (req, res, next) => {
             'completed',
             'needsPrep',
             'prepHours',
+            'difficulty',
         ]
+        if ('difficulty' in req.body && !isValidDifficulty(req.body.difficulty)) {
+            return res.status(400).json({ error: 'difficulty must be an integer from 1 to 5' })
+        }
         for (const key of allowed) {
             if (key in req.body) task[key] = req.body[key]
         }
+        if ('difficulty' in req.body) task.difficultyOverridden = true
         await task.save()
 
         const user = await User.findById(req.userId)
