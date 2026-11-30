@@ -229,6 +229,14 @@
     transition: color 0.2s;
     flex-shrink: 0;
 
+    &:hover {
+        color: $light-color;
+    }
+
+    &.complete-btn:hover {
+        color: $secondary-color;
+    }
+
     &.delete-btn:hover {
         color: $danger-color;
     }
@@ -249,4 +257,47 @@
 .doc-event .task-btn,
 .found-date .task-btn {
     display: inline-flex;
+}
+
+.doc-event-edit {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-xs;
+
+    input {
+        padding: $spacing-xs $spacing-sm;
+        border: 1px solid $gray-color;
+        border-radius: $border-radius;
+        background-color: $secondary-dark-color;
+        color: $light-color;
+        color-scheme: dark;
+        font-family: inherit;
+        font-size: 0.875rem;
+    }
+
+    .edit-title {
+        flex: 1;
+        min-width: 8rem;
+    }
+}
+
+.edit-error {
+    flex-basis: 100%;
+    color: $danger-color;
+    font-size: 0.8125rem;
+}
+
+.sync-error {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: $spacing-xs;
+    color: $warning-color;
+    cursor: help;
+}
+
+.doc-event-title {
+    font-size: 0.8125rem;
+    color: $light-color;
 }

@@ -150,3 +150,40 @@
     padding: $spacing-xl;
     color: $gray-color;
 }
+
+.task-edit {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-xs;
+
+    input {
+        padding: $spacing-xs $spacing-sm;
+        border: 1px solid $gray-color;
+        border-radius: $border-radius;
+        background-color: $secondary-dark-color;
+        color: $light-color;
+        color-scheme: dark;
+        font-family: inherit;
+    }
+
+    .edit-title {
+        flex: 1;
+        min-width: 10rem;
+    }
+}
+
+.edit-error {
+    flex-basis: 100%;
+    color: $danger-color;
+    font-size: 0.8125rem;
+}
+
+.sync-error {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: $spacing-xs;
+    color: $warning-color;
+    cursor: help;
+}

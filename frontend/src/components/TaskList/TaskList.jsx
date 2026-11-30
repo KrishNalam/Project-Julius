@@ -1,4 +1,13 @@
-import { Check, Circle, Flag, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import {
+    AlertTriangle,
+    Check,
+    Circle,
+    Flag,
+    Pencil,
+    Trash2,
+    X,
+} from 'lucide-react'
 import { formatDueDate, isOverdue, parseDueDate } from '../../utils/date'
 import './TaskList.scss'
 
@@ -13,7 +22,43 @@ const TaskList = ({
     onDeleteTask,
     onToggleFlag,
     onSetDifficulty,
+    onUpdateTask,
 }) => {
+    const [editingId, setEditingId] = useState(null)
+    const [draft, setDraft] = useState({ title: '', dueDate: '' })
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState(null)
+
+    const startEdit = (task) => {
+        setEditingId(task.id)
+        setDraft({ title: task.title, dueDate: task.dueDate ?? '' })
+        setError(null)
+    }
+
+    const cancelEdit = () => {
+        setEditingId(null)
+        setError(null)
+    }
+
+    const saveEdit = async (e) => {
+        e.preventDefault()
+        const title = draft.title.trim()
+        if (!title) {
+            setError('Title cannot be empty')
+            return
+        }
+        setSaving(true)
+        setError(null)
+        try {
+            await onUpdateTask(editingId, { title, dueDate: draft.dueDate })
+            setEditingId(null)
+        } catch (err) {
+            setError(err.message)
+        } finally {
+            setSaving(false)
+        }
+    }
+
     if (tasks.length === 0) {
         return (
             <div className="empty-state">
@@ -42,14 +87,65 @@ const TaskList = ({
                         task.completed ? 'completed' : ''
                     }`}
                 >
+                    {editingId === task.id ? (
+                    <form className="task-edit" onSubmit={saveEdit}>
+                        <input
+                            type="text"
+                            className="edit-title"
+                            value={draft.title}
+                            onChange={(e) =>
+                                setDraft({ ...draft, title: e.target.value })
+                            }
+                            aria-label="Title"
+                            autoFocus
+                        />
+                        <input
+                            type="date"
+                            value={draft.dueDate}
+                            onChange={(e) =>
+                                setDraft({ ...draft, dueDate: e.target.value })
+                            }
+                            aria-label="Due date"
+                        />
+                        <button
+                            type="submit"
+                            className="task-btn complete-btn"
+                            disabled={saving}
+                            title="Save"
+                        >
+                            <Check size={18} />
+                        </button>
+                        <button
+                            type="button"
+                            className="task-btn delete-btn"
+                            onClick={cancelEdit}
+                            title="Cancel"
+                        >
+                            <X size={18} />
+                        </button>
+                        {error && <span className="edit-error">{error}</span>}
+                    </form>
+                    ) : (
+                    <>
                     <div className="task-content">
                         <div className="task-title">
-                            {task.quercus?.courseCode && (
-                                <span className="course-code">
-                                    {task.quercus.courseCode}
+                            {task.quercus?.courseCode &&
+                                !task.title.startsWith(
+                                    `${task.quercus.courseCode}: `
+                                ) && (
+                                    <span className="course-code">
+                                        {task.quercus.courseCode}
+                                    </span>
+                                )}
+                            {task.title}
+                            {task.gcalSyncError && (
+                                <span
+                                    className="sync-error"
+                                    title={task.gcalSyncError}
+                                >
+                                    <AlertTriangle size={14} />
                                 </span>
                             )}
-                            {task.title}
                         </div>
                         {task.description && (
                             <div className="task-description">
@@ -77,6 +173,15 @@ const TaskList = ({
                         </div>
                     </div>
                     <div className="task-actions">
+                        {onUpdateTask && (
+                            <button
+                                className="task-btn"
+                                onClick={() => startEdit(task)}
+                                title="Edit title and due date"
+                            >
+                                <Pencil size={18} />
+                            </button>
+                        )}
                         {onSetDifficulty && (
                             <select
                                 className="difficulty-select"
@@ -136,6 +241,8 @@ const TaskList = ({
                             <Trash2 size={18} />
                         </button>
                     </div>
+                    </>
+                    )}
                 </div>
             ))}
         </div>

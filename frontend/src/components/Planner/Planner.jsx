@@ -3,11 +3,15 @@ import {
     AlertTriangle,
     BookOpen,
     CalendarClock,
+    Check,
     Clock,
+    Pencil,
+    Pin,
     Plus,
     ShieldBan,
     Sun,
     Trash2,
+    X,
 } from 'lucide-react'
 import { formatDueDate } from '../../utils/date'
 import './Planner.scss'
@@ -71,7 +75,62 @@ const emptyForm = {
     hours: 1,
 }
 
-const Planner = ({ rules, slots, warnings, onAddRule, onDeleteRule }) => {
+const Planner = ({
+    rules,
+    slots,
+    warnings,
+    onAddRule,
+    onDeleteRule,
+    onUpdateSlot,
+    onSkipSlot,
+}) => {
+    const [editingId, setEditingId] = useState(null)
+    const [draft, setDraft] = useState({ date: '', startTime: '', endTime: '' })
+    const [slotBusy, setSlotBusy] = useState(false)
+    const [slotError, setSlotError] = useState(null)
+
+    const startEdit = (slot) => {
+        setEditingId(slot.id)
+        setDraft({
+            date: slot.date,
+            startTime: slot.startTime,
+            endTime: slot.endTime,
+        })
+        setSlotError(null)
+    }
+
+    const saveSlot = async (e) => {
+        e.preventDefault()
+        if (!draft.date || !draft.startTime || !draft.endTime) {
+            setSlotError('Date and times are required')
+            return
+        }
+        if (draft.startTime >= draft.endTime) {
+            setSlotError('Start must be before end')
+            return
+        }
+        setSlotBusy(true)
+        setSlotError(null)
+        try {
+            await onUpdateSlot(editingId, draft)
+            setEditingId(null)
+        } catch (err) {
+            setSlotError(err.message)
+        } finally {
+            setSlotBusy(false)
+        }
+    }
+
+    const skip = async (slot) => {
+        setSlotError(null)
+        try {
+            await onSkipSlot(slot.id)
+        } catch (err) {
+            setEditingId(slot.id)
+            setSlotError(err.message)
+        }
+    }
+
     const [form, setForm] = useState(emptyForm)
     const [error, setError] = useState(null)
     const [busy, setBusy] = useState(false)
@@ -319,12 +378,123 @@ const Planner = ({ rules, slots, warnings, onAddRule, onDeleteRule }) => {
                                 )
                                 .map((slot) => (
                                     <div key={slot.id} className="slot">
-                                        <span className="slot-time">
-                                            {slot.startTime}–{slot.endTime}
-                                        </span>
-                                        <span className="slot-title">
-                                            {slot.title}
-                                        </span>
+                                        {editingId === slot.id ? (
+                                            <form
+                                                className="slot-edit"
+                                                onSubmit={saveSlot}
+                                            >
+                                                <input
+                                                    type="date"
+                                                    value={draft.date}
+                                                    onChange={(e) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            date: e.target.value,
+                                                        })
+                                                    }
+                                                    aria-label="Date"
+                                                />
+                                                <input
+                                                    type="time"
+                                                    value={draft.startTime}
+                                                    onChange={(e) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            startTime:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    aria-label="Start time"
+                                                />
+                                                <input
+                                                    type="time"
+                                                    value={draft.endTime}
+                                                    onChange={(e) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            endTime:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    aria-label="End time"
+                                                />
+                                                <button
+                                                    type="submit"
+                                                    className="task-btn complete-btn"
+                                                    disabled={slotBusy}
+                                                    title="Save"
+                                                >
+                                                    <Check size={16} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="task-btn delete-btn"
+                                                    onClick={() =>
+                                                        setEditingId(null)
+                                                    }
+                                                    title="Cancel"
+                                                >
+                                                    <X size={16} />
+                                                </button>
+                                                {slotError && (
+                                                    <span className="edit-error">
+                                                        {slotError}
+                                                    </span>
+                                                )}
+                                            </form>
+                                        ) : (
+                                            <>
+                                                <span className="slot-time">
+                                                    {slot.startTime}–
+                                                    {slot.endTime}
+                                                </span>
+                                                <span className="slot-title">
+                                                    {slot.title}
+                                                    {slot.pinned && (
+                                                        <span
+                                                            className="slot-pin"
+                                                            title="Pinned — you moved this block"
+                                                        >
+                                                            <Pin size={14} />
+                                                        </span>
+                                                    )}
+                                                    {slot.gcalSyncError && (
+                                                        <span
+                                                            className="sync-error"
+                                                            title={
+                                                                slot.gcalSyncError
+                                                            }
+                                                        >
+                                                            <AlertTriangle
+                                                                size={14}
+                                                            />
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                {onUpdateSlot && (
+                                                    <button
+                                                        className="task-btn"
+                                                        onClick={() =>
+                                                            startEdit(slot)
+                                                        }
+                                                        title="Move this block"
+                                                    >
+                                                        <Pencil size={16} />
+                                                    </button>
+                                                )}
+                                                {onSkipSlot && (
+                                                    <button
+                                                        className="task-btn delete-btn"
+                                                        onClick={() =>
+                                                            skip(slot)
+                                                        }
+                                                        title="Skip this block"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                )}
+                                            </>
+                                        )}
                                     </div>
                                 ))}
                         </div>
