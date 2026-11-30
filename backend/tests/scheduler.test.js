@@ -152,13 +152,130 @@ describe('scheduler', () => {
         assert.equal(totalMinutes(slots), 900)
     })
 
-    it('warns when a daily-cap rule makes the prep unfittable', async () => {
+    it('reports overload when a daily-cap rule makes the prep unfittable', async () => {
         const due = dayKey(25)
         await Rule.create({ userId: user._id, type: 'daily-cap', hours: 0.25 })
-        await makeTask({ title: 'Final', dueDate: due, difficulty: 5, prepHours: null })
-        const { slots, warnings } = await replan(user._id)
+        const task = await makeTask({
+            title: 'Final',
+            dueDate: due,
+            difficulty: 5,
+            prepHours: null,
+        })
+        const { slots, warnings, overload } = await replan(user._id)
         assert.equal(slots.length, 0)
-        assert.equal(warnings.length, 1)
-        assert.match(warnings[0], /Could not fit/)
+        assert.deepEqual(warnings, [])
+        assert.deepEqual(overload, [
+            {
+                date: due,
+                neededHours: 10,
+                availableHours: 0,
+                items: [
+                    {
+                        id: task._id,
+                        type: 'task',
+                        title: 'Final',
+                        dueDate: due,
+                        neededHours: 10,
+                        placedHours: 0,
+                    },
+                ],
+            },
+        ])
+    })
+
+    it('places the most constrained item first (not by due date)', async () => {
+        await Rule.create({ userId: user._id, type: 'daily-cap', hours: 1 })
+        const L = await makeTask({
+            title: 'L',
+            dueDate: dayKey(4),
+            difficulty: 3,
+            prepHours: 3,
+        })
+        const Q = await makeTask({
+            title: 'Q',
+            dueDate: dayKey(5),
+            difficulty: 1,
+            prepHours: 2,
+        })
+        const { slots, overload } = await replan(user._id)
+        assert.deepEqual(overload, [])
+        const datesOf = (t) =>
+            slots
+                .filter((s) => String(s.itemId) === String(t._id))
+                .map((s) => s.date)
+                .sort()
+        assert.deepEqual(datesOf(Q), [dayKey(3), dayKey(4)])
+        assert.deepEqual(datesOf(L), [dayKey(0), dayKey(1), dayKey(2)])
+    })
+
+    describe('window extension', () => {
+        const weekdayOf = (key) => {
+            const [y, m, d] = key.split('-').map(Number)
+            return new Date(y, m - 1, d).getDay()
+        }
+        const blockDay = (key) =>
+            Rule.create({
+                userId: user._id,
+                type: 'blocked-time',
+                days: [weekdayOf(key)],
+                startTime: '00:00',
+                endTime: '23:59',
+            })
+
+        it('difficulty 1 with due−1 and due−2 blocked is placed on due−3', async () => {
+            const due = dayKey(10)
+            // 7-day blocks would hit due−8 too, which is fine: due−3 is free
+            await blockDay(shift(due, -1))
+            await blockDay(shift(due, -2))
+            await makeTask({ title: 'Quiz', dueDate: due, difficulty: 1, prepHours: null })
+            const { slots, overload } = await replan(user._id)
+            assert.deepEqual(overload, [])
+            assert.equal(slots.length, 1)
+            assert.equal(slots[0].date, shift(due, -3))
+        })
+
+        it('a task due tomorrow with today fully blocked is overload', async () => {
+            const due = dayKey(1)
+            await blockDay(dayKey(0))
+            const task = await makeTask({
+                title: 'Quiz',
+                dueDate: due,
+                difficulty: 1,
+                prepHours: null,
+            })
+            const { slots, overload } = await replan(user._id)
+            assert.equal(slots.length, 0)
+            assert.equal(overload.length, 1)
+            assert.equal(overload[0].date, due)
+            assert.equal(overload[0].neededHours, 1)
+            assert.equal(overload[0].availableHours, 0)
+            assert.equal(overload[0].items.length, 1)
+            assert.equal(String(overload[0].items[0].id), String(task._id))
+        })
+    })
+
+    it('never extends a window before today', async () => {
+        await makeTask({ title: 'Quiz', dueDate: dayKey(3), difficulty: 1, prepHours: 20 })
+        const { slots } = await replan(user._id)
+        for (const s of slots) assert.ok(s.date >= dayKey(0))
+    })
+
+    it('planned-around busy time comes from readBusy, without counting toward the cap', async () => {
+        const due = dayKey(2)
+        await makeTask({ title: 'Quiz', dueDate: due, difficulty: 1, prepHours: 4 })
+        const busyByDate = { [dayKey(1)]: [[9 * 60, 17 * 60]] }
+        const { slots } = await replan(user._id, {
+            readBusy: async () => ({ busyByDate, error: null }),
+        })
+        assert.equal(totalMinutes(slots), 240)
+        for (const s of slots.filter((x) => x.date === dayKey(1))) {
+            assert.ok(minutes(s.startTime) >= 17 * 60)
+        }
+        const failed = await replan(user._id, {
+            readBusy: async () => {
+                throw new Error('boom')
+            },
+        })
+        assert.match(failed.warnings[0], /^Couldn't read Google busy times \(boom\)/)
     })
 })

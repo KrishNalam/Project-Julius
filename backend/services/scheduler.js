@@ -146,7 +146,13 @@ const slotKey = (s) =>
 // Monday test gets prepped on Sunday first, then Saturday, and so on.
 // Pinned slots (user-moved) are kept as-is and count against the item's need
 // and the daily cap; skipped slots (user-deleted) only keep their window busy.
-const replan = async (userId) => {
+// With `readBusy(fromKey, toKey)` (Google busy times) the plan avoids busy time,
+// places the most constrained items first, extends a window up to 21 days
+// before the due date, and reports what still doesn't fit as `overload`.
+const MAX_WINDOW_DAYS = 21
+const round1 = (n) => Math.round(n * 10) / 10
+
+const replan = async (userId, { readBusy } = {}) => {
     const todayKey = toDateKey(new Date())
 
     const [rules, tasks, events, oldSlots] = await Promise.all([
@@ -165,12 +171,31 @@ const replan = async (userId) => {
     const items = [
         ...tasks.map((t) => ({ item: t, type: 'task' })),
         ...events.map((e) => ({ item: e, type: 'event' })),
-    ].sort((a, b) => a.item.dueDate.localeCompare(b.item.dueDate))
+    ]
 
     const occupiedByDate = {}
     const usedByDate = {}
     const slots = []
     const warnings = []
+
+    // Google busy time blocks the calendar but doesn't count toward the daily cap
+    if (items.length > 0 && readBusy) {
+        const maxDue = items.reduce((m, { item }) => (item.dueDate > m ? item.dueDate : m), '')
+        let res
+        try {
+            res = await readBusy(todayKey, addDays(maxDue, -1))
+        } catch (err) {
+            res = { busyByDate: {}, error: err?.message || 'Google Calendar error' }
+        }
+        if (res?.error) {
+            warnings.push(
+                `Couldn't read Google busy times (${res.error}) — planned without them.`
+            )
+        }
+        for (const [dateKey, pieces] of Object.entries(res?.busyByDate ?? {})) {
+            ;(occupiedByDate[dateKey] ??= []).push(...pieces)
+        }
+    }
 
     // Pinned/skipped slots only survive while their item is still active
     const activeIds = new Set(items.map(({ item }) => String(item._id)))
@@ -198,36 +223,55 @@ const replan = async (userId) => {
         }
     }
 
-    for (const { item, type } of items) {
+    // Per item: need, base window (due-1 back to the lookback, never before
+    // today; tasks scale by difficulty, events keep 14 days) and the extra
+    // days before it back to due-21, nearest-to-due first.
+    const plans = items.map(({ item, type }) => {
         const requested = prepMinutesFor(item, config)
-        let remaining = Math.max(0, requested - (pinnedMinutes[String(item._id)] ?? 0))
-
-        // Candidate days: due date - 1 back to the lookback window, never past
-        // today. Tasks scale the window by difficulty; events keep 14 days.
+        const remaining = Math.max(0, requested - (pinnedMinutes[String(item._id)] ?? 0))
         const lookback =
             type === 'task' ? lookbackDaysFor(item.difficulty ?? 3) : EVENT_LOOKBACK_DAYS
-        const days = []
-        for (let i = 1; i <= lookback; i++) {
+        const baseDays = []
+        const extraDays = []
+        for (let i = 1; i <= MAX_WINDOW_DAYS; i++) {
             const key = addDays(item.dueDate, -i)
             if (key < todayKey) break
-            days.push(key)
+            ;(i <= lookback ? baseDays : extraDays).push(key)
         }
+        return { item, type, requested, remaining, baseDays, extraDays }
+    })
 
-        // Pass 0 tries only evenly spread preferred days (n blocks across the
-        // window); later passes fall back to one block per day over all days.
-        // Each productive pass places >= 30 min, so the loop terminates.
-        const n = Math.ceil(remaining / BLOCK_MINUTES)
-        const preferred = [
-            ...new Set(
-                Array.from({ length: n }, (_, i) =>
-                    Math.floor((i * days.length) / n)
-                ).map((idx) => days[idx])
-            ),
-        ].filter(Boolean)
+    // Most constrained first: least free capacity in the base window per
+    // minute needed. Computed once, after busy + pinned/skipped are seeded.
+    const capacityOf = (dateKey) => {
+        const free = freeIntervals(dateKey, config, occupiedByDate).reduce(
+            (sum, [s, e]) => sum + (e - s),
+            0
+        )
+        return Math.max(0, Math.min(free, config.dailyCap - (usedByDate[dateKey] ?? 0)))
+    }
+    const queue = plans
+        .filter((p) => p.remaining >= 30)
+        .map((p) => ({
+            ...p,
+            ratio: p.baseDays.reduce((sum, d) => sum + capacityOf(d), 0) / p.remaining,
+        }))
+        .sort(
+            (a, b) =>
+                a.ratio - b.ratio ||
+                a.item.dueDate.localeCompare(b.item.dueDate) ||
+                (b.item.difficulty ?? 3) - (a.item.difficulty ?? 3)
+        )
 
-        for (let pass = 0; remaining >= 30; pass++) {
-            let placedThisPass = false
-            for (const dateKey of pass === 0 ? preferred : days) {
+    const unfit = []
+    for (const plan of queue) {
+        const { item, type, baseDays: days, extraDays } = plan
+        let remaining = plan.remaining
+
+        // One block per day per pass over `dayList`; true if anything was placed
+        const runPass = (dayList) => {
+            let placed = false
+            for (const dateKey of dayList) {
                 if (remaining < 30) break
                 const block = placeBlock(
                     dateKey,
@@ -247,22 +291,65 @@ const replan = async (userId) => {
                         endTime: toHHMM(block.end),
                     })
                     remaining -= block.end - block.start
-                    placedThisPass = true
+                    placed = true
                 }
             }
-            // Pass 0 may place nothing when every preferred day is full or
-            // blocked; fall through to the all-days pass before giving up.
-            if (!placedThisPass && pass > 0) break
+            return placed
         }
 
-        if (remaining >= 30) {
-            warnings.push(
-                `Could not fit ${Math.round((remaining / 60) * 10) / 10}h of the ${
-                    requested / 60
-                }h needed for "${item.title}" (due ${item.dueDate}) — free up time or relax a rule.`
-            )
-        }
+        // Pass 0 tries only evenly spread preferred days (n blocks across the
+        // window); later passes fall back to one block per day over all days.
+        // Each productive pass places >= 30 min, so the loops terminate.
+        const n = Math.ceil(remaining / BLOCK_MINUTES)
+        const preferred = [
+            ...new Set(
+                Array.from({ length: n }, (_, i) =>
+                    Math.floor((i * days.length) / n)
+                ).map((idx) => days[idx])
+            ),
+        ].filter(Boolean)
+
+        // Pass 0 may place nothing when every preferred day is full or
+        // blocked; fall through to the all-days pass before giving up.
+        runPass(preferred)
+        while (remaining >= 30 && runPass(days));
+        // Window extension (AC4): the days before the base window
+        while (remaining >= 30 && runPass(extraDays));
+
+        if (remaining >= 30) unfit.push({ plan, remaining })
     }
+
+    // Overload: unfit items grouped by their shared due date
+    const overloadByDate = new Map()
+    for (const { plan, remaining } of unfit) {
+        const { item, type, requested } = plan
+        const entry = overloadByDate.get(item.dueDate) ?? {
+            date: item.dueDate,
+            needed: 0,
+            placed: 0,
+            items: [],
+        }
+        const placed = requested - remaining
+        entry.needed += requested
+        entry.placed += placed
+        entry.items.push({
+            id: item._id,
+            type,
+            title: item.title,
+            dueDate: item.dueDate,
+            neededHours: round1(requested / 60),
+            placedHours: round1(placed / 60),
+        })
+        overloadByDate.set(item.dueDate, entry)
+    }
+    const overload = [...overloadByDate.values()]
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .map(({ date, needed, placed, items }) => ({
+            date,
+            neededHours: round1(needed / 60),
+            availableHours: round1(placed / 60),
+            items,
+        }))
 
     // Diff the plan against the stored regular slots: keep matches (gcalEventId
     // intact), delete the leftovers, insert what's new.
@@ -294,6 +381,7 @@ const replan = async (userId) => {
     return {
         slots: [...planned.map((s) => created.get(s) ?? s), ...pinned],
         warnings,
+        overload,
         changed: removedSlots.length > 0 || addedSlots.length > 0,
         removedSlots,
         addedSlots,
@@ -303,7 +391,9 @@ const replan = async (userId) => {
 // Replan and mirror the result to Google Calendar (failures are recorded, never thrown)
 const replanAndSync = (user) =>
     withUserLock(user._id, async () => {
-        const result = await replan(user._id)
+        const result = await replan(user._id, {
+            readBusy: (from, to) => gcal.readBusy(user, from, to),
+        })
         for (const old of result.removedSlots) {
             await gcal.removeItem(user, old.gcalEventId)
         }
