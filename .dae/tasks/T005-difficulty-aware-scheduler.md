@@ -1,7 +1,7 @@
 ---
 id: T005
 title: Difficulty-aware scheduler
-state: doing
+state: review
 deps: T002
 milestone: 1
 machine: erebus
