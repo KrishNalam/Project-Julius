@@ -1,5 +1,5 @@
 name = "julius"
-test_cmd = ""            # full suite the merge queue runs, e.g. "npm test"
+test_cmd = "cd backend && npm ci && npm test && cd ../frontend && npm ci && npm run build"
 hub = "erebus:~/dae/hub/julius.git"
 server_path = "~/dae/julius"   # worker checkout on the server
 server_project_id = "mcp:6f9580ad-5557-4b30-b3c1-a2a373838c59"   # T3 projectId on the server, filled by the Liaison

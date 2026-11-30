@@ -11,14 +11,21 @@ test: cd backend && npm ci && npm test -- --test-name-pattern=canvas
 ---
 
 ## Goal
-<one paragraph: what and why>
+A self-contained Canvas REST client for Quercus: paginated GETs, error mapping, and normalization of active
+courses' assignments/quizzes into `Item`s with effective weight. No DB, no Express, no env reads.
 
 ## Acceptance (done = all true)
-- [ ] `test:` command in frontmatter passes
-- [ ]
+- [ ] `test:` command in frontmatter passes, no network (all Canvas calls mocked with `mock.method(globalThis, 'fetch', …)`)
+- [ ] `services/quercus.js` exports `QuercusError`, `canvasGetAll`, `fetchQuercusItems` exactly per ARCH "Canvas (Quercus) contract"
+- [ ] Calls `globalThis.fetch` at call time (not a captured reference) with `Authorization: Bearer <token>`
+- [ ] Follows `Link` rel="next" across ≥2 pages; skips unpublished assignments; `dueDate` = local `YYYY-MM-DD` of `due_at` or `''`
+- [ ] `weight` = groupWeight × points / Σpoints(published in group); `groupWeight`/`weight` null when `apply_assignment_group_weights` is false or Σpoints is 0
+- [ ] Error mapping: Canvas 401 → QuercusError 401; other 4xx/5xx → 502; fetch rejects → 502
+- [ ] `tests/canvas.test.js` (`describe('canvas')`) covers pagination, normalization (incl. effective weight + quiz detection), each error mapping
 
 ## Context
-- Files likely touched:
-- Interfaces to respect (from ARCH.md):
+- Files touched: `backend/services/quercus.js` (new), `backend/tests/canvas.test.js` (new)
+- Doesn't need the DB; don't call `setup()` from helpers.
+- Interfaces: ARCH "Canvas (Quercus) contract" (endpoints, fields, Item shape, error messages).
 
 ## Log

@@ -25,7 +25,7 @@ M1 adds:
 |---|---|---|
 | `backend/app.js` (new, T001) | Express app: middleware, all routers, error handler. No DB connect, no listen. | `module.exports = app`. Mounts `app.use('/api/quercus', auth, require('./routes/quercus'))`. |
 | `backend/server.js` (T001) | `require('dotenv').config()`, JWT_SECRET check, `mongoose.connect`, `app.listen`. | unchanged CLI: `npm start` |
-| `backend/test/helpers.js` (T001) | In-memory Mongo + HTTP client for tests. | `async setup() → { request, makeUser, reset, teardown }` — see Test strategy. |
+| `backend/tests/helpers.js` (T001) | In-memory Mongo + HTTP client for tests. | `async setup() → { request, makeUser, reset, teardown }` — see Test strategy. |
 | `backend/services/difficulty.js` (T002) | Pure difficulty math. | `deriveDifficulty({ title, isQuiz, weight }) → 1..5`; `prepHoursFor(difficulty) → 1\|2\|4\|6\|10`; `lookbackDaysFor(difficulty) → 2\|5\|8\|11\|14` |
 | `backend/models/Task.js` (T002) | Task schema (see Data model). | — |
 | `backend/routes/tasks.js` (T002) | Task CRUD. | POST accepts optional `difficulty` (int 1–5, default 3) and optional `prepHours` (omitted/null = auto). PATCH allows `difficulty` (sets `difficultyOverridden=true`) and `prepHours` (`null` clears back to auto). Invalid difficulty → 400 `{error}`. |
@@ -101,7 +101,7 @@ No other model changes in M1.
 - Quercus tasks auto-flag `needsPrep` when difficulty ≥ 3 (on create only). SPEC is silent; without this, synced items never get prep.
 
 ## Test strategy
-- Layout: `backend/test/*.test.js`, run by `npm test` = `node --test test/*.test.js` (in backend/). Each file calls `setup()` in `before`, `teardown()` in `after`, `reset()` in `beforeEach` if needed. Name top-level `describe`s after the area (`quercus`, `difficulty`, `scheduler`, `tasks`) so `--test-name-pattern` selects them.
+- Layout: `backend/tests/*.test.js` (dir is `tests/`, not `test/`, so Node's default discovery skips `helpers.js`), run by `npm test` = `node --test` (default discovery; `npm test -- --test-name-pattern=x` filters — flags after a file glob are silently ignored) (in backend/). Each file calls `setup()` in `before`, `teardown()` in `after`, `reset()` in `beforeEach` if needed. Name top-level `describe`s after the area (`quercus`, `difficulty`, `scheduler`, `tasks`) so `--test-name-pattern` selects them.
 - `helpers.setup()`: sets `process.env.JWT_SECRET ??= 'test-secret'`, starts `MongoMemoryServer`, `mongoose.connect`, listens `app` on port 0. Returns
   - `request(method, path, { token, body } = {}) → { status, body }` (uses the real fetch captured at module load),
   - `makeUser(email = 'u@test.dev') → { user, token }` (creates User with dummy passwordHash, signs JWT `{ userId }`),
