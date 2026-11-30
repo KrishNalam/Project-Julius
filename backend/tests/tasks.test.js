@@ -62,6 +62,30 @@ describe('tasks', () => {
         assert.equal(res.body.difficultyOverridden, false)
     })
 
+    it('PATCH needsPrep (true or false) sets needsPrepOverridden', async () => {
+        for (const needsPrep of [true, false]) {
+            const { body: t } = await create({ title: 'Essay' })
+            assert.equal(t.needsPrepOverridden, false)
+            const res = await h.request('PATCH', `/api/tasks/${t._id}`, {
+                token,
+                body: { needsPrep },
+            })
+            assert.equal(res.status, 200)
+            assert.equal(res.body.needsPrep, needsPrep)
+            assert.equal(res.body.needsPrepOverridden, true)
+        }
+    })
+
+    it('PATCH title only leaves needsPrepOverridden false', async () => {
+        const { body: t } = await create({ title: 'Essay' })
+        const res = await h.request('PATCH', `/api/tasks/${t._id}`, {
+            token,
+            body: { title: 'Essay 2' },
+        })
+        assert.equal(res.status, 200)
+        assert.equal(res.body.needsPrepOverridden, false)
+    })
+
     it('PATCH invalid difficulty → 400 and no change', async () => {
         const { body: t } = await create({ title: 'Essay' })
         for (const difficulty of [0, 6, 1.5, 'high', null]) {

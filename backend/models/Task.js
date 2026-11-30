@@ -18,6 +18,7 @@ const taskSchema = new mongoose.Schema(
         },
         completed: { type: Boolean, default: false },
         needsPrep: { type: Boolean, default: false }, // flagged for prep time
+        needsPrepOverridden: { type: Boolean, default: false }, // user set needsPrep explicitly; sync never touches it
         prepHours: { type: Number, default: null, min: 0.5, max: 40 }, // null = auto from difficulty
         difficulty: {
             type: Number,

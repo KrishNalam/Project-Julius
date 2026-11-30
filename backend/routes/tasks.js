@@ -80,6 +80,7 @@ router.patch('/:id', async (req, res, next) => {
             if (key in req.body) task[key] = req.body[key]
         }
         if ('difficulty' in req.body) task.difficultyOverridden = true
+        if ('needsPrep' in req.body) task.needsPrepOverridden = true
         await task.save()
 
         const user = await User.findById(req.userId)
