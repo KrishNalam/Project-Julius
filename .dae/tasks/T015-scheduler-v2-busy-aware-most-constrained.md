@@ -1,7 +1,7 @@
 ---
 id: T015
 title: Scheduler v2: busy-aware, most-constrained-first, 21-day overflow, overload report
-state: review
+state: merged
 deps: T014
 milestone: 3
 machine: erebus
@@ -42,3 +42,5 @@ AC2–AC4, AC6: the scheduler avoids Google busy time, places the most constrain
   so 2 overflowed before; the 21-day extension must place them.
 
 ## Log
+
+- 11-29 20:47 merged by queue, tests green
