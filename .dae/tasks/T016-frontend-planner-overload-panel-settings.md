@@ -1,11 +1,11 @@
 ---
 id: T016
 title: Frontend: Planner overload panel + Settings busy-time status
-state: todo
+state: doing
 deps: 
 milestone: 3
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd frontend && npm ci && npm run build
 ---
