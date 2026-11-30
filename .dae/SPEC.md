@@ -48,3 +48,4 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - T004: concurrent syncs → unique-index 500 (L); `courses` count misses courses with zero assignments (L)
 - PATCH /api/tasks/:id accepts empty title server-side (L, from T012)
 - Planner.jsx:104 skip error opens edit form with stale draft (L, T012 nit)
+- Sass deprecations (@import, darken/lighten) will break on Dart Sass 3 (L)
