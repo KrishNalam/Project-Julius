@@ -1,7 +1,7 @@
 ---
 id: T013
 title: needsPrep for every Quercus item + override flag + idempotent backfill on sync
-state: review
+state: merged
 deps: 
 milestone: 3
 machine: erebus
@@ -37,3 +37,5 @@ needsPrep choice survives re-sync. The backfill for existing tasks is the same i
 - Existing assertions at quercus.test.js:138-149 should still hold (103 has no due date → false).
 
 ## Log
+
+- 11-29 20:41 merged by queue, tests green
