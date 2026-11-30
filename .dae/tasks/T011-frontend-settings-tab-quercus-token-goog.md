@@ -1,11 +1,11 @@
 ---
 id: T011
 title: Frontend Settings tab (Quercus token, Google account, calendar picker)
-state: todo
+state: doing
 deps: 
 milestone: 2
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd frontend && npm ci && npm run build
 ---
