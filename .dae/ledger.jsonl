@@ -75,3 +75,4 @@
 {"actor": "liaison", "event": "set", "task": "T014", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T20:42:41"}
 {"actor": "liaison", "event": "set", "task": "T015", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:42:43"}
 {"actor": "liaison", "event": "set", "task": "T015", "delegate": "9dd53ae2", "note": "", "ts": "2026-11-29T20:42:50"}
+{"actor": "liaison", "event": "set", "task": "T015", "state": "review", "note": "", "ts": "2026-11-29T20:44:35"}
