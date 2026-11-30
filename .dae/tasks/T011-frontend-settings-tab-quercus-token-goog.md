@@ -1,7 +1,7 @@
 ---
 id: T011
 title: Frontend Settings tab (Quercus token, Google account, calendar picker)
-state: doing
+state: review
 deps: 
 milestone: 2
 machine: erebus
