@@ -8,6 +8,7 @@ machine: erebus
 model: claude-sonnet-5-5
 rounds: 0
 test: cd frontend && npm ci && npm run build
+delegate: 71027508
 ---
 
 ## Goal
