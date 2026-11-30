@@ -21,3 +21,4 @@
 {"actor": "liaison", "event": "set", "task": "T005", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T19:43:22"}
 {"actor": "liaison", "event": "set", "task": "T005", "state": "review", "note": "", "ts": "2026-11-29T19:44:57"}
 {"actor": "liaison", "event": "set", "task": "T004", "state": "review", "note": "", "ts": "2026-11-29T19:45:14"}
+{"actor": "liaison", "event": "set", "task": "T004", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T19:46:43"}

@@ -1,7 +1,7 @@
 ---
 id: T004
 title: Quercus sync route
-state: review
+state: merged
 deps: T002, T003
 milestone: 1
 machine: erebus
@@ -32,3 +32,5 @@ keyed by Canvas assignment id with derived difficulty, replan, and return counts
 ## Log
 
 - Liaison note (from T003): `fetchQuercusItems` result array carries `.skipped = [{courseId, courseCode, status}]` for courses that returned 403/404; include `skipped` in the sync response JSON. 401 → QuercusAuthError, other upstream errors → 502.
+
+- 11-29 19:46 merged by queue, tests green
