@@ -81,6 +81,7 @@ const toGcalEvent = (item, kind) => {
             : `${item.context}\n\nImported from: ${item.source}`,
         start: { date: item.dueDate },
         end: { date: nextDay(item.dueDate) },
+        transparency: 'transparent', // never counts as busy in freebusy
     }
 }
 
@@ -90,6 +91,7 @@ const toGcalSlotEvent = (slot) => ({
     description: 'Auto-scheduled prep time (Project Julius)',
     start: { dateTime: `${slot.date}T${slot.startTime}:00`, timeZone: TIMEZONE },
     end: { dateTime: `${slot.date}T${slot.endTime}:00`, timeZone: TIMEZONE },
+    transparency: 'transparent', // never counts as busy in freebusy
 })
 
 // Insert or update one item on Google Calendar. Records the outcome on the
@@ -268,7 +270,92 @@ const moveToCalendar = async (user, newId) => {
     return { moved, failed }
 }
 
+const dateKeyOf = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+    ).padStart(2, '0')}`
+
+const localMidnight = (dateKey) => {
+    const [y, m, d] = dateKey.split('-').map(Number)
+    return new Date(y, m - 1, d)
+}
+
+// ponytail: in-memory per process; resets on restart until the next planner read
+const lastBusyRead = new Map() // String(user._id) → { at: Date, error: string|null }
+
+// Split an ISO busy block at local midnights into [dateKey, startMin, endMin]
+const splitBusy = (startIso, endIso) => {
+    const pieces = []
+    const end = new Date(endIso)
+    let cursor = new Date(startIso)
+    while (cursor < end) {
+        const dayStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate())
+        const nextMidnight = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1)
+        const pieceEnd = end < nextMidnight ? end : nextMidnight
+        const startMin = cursor.getHours() * 60 + cursor.getMinutes()
+        const endMin =
+            pieceEnd === nextMidnight ? 1440 : pieceEnd.getHours() * 60 + pieceEnd.getMinutes()
+        if (endMin > startMin) pieces.push([dateKeyOf(dayStart), startMin, endMin])
+        cursor = nextMidnight
+    }
+    return pieces
+}
+
+// The user's busy times on primary + the target calendar, as minutes-of-day per
+// local date. null if Google isn't active. Never throws: a Google failure comes
+// back as `error` so the planner can warn and carry on.
+// ponytail: all-day busy blocks (exactly [0, 1440]) are dropped, so vacations
+// and Julius's own legacy all-day entries are ignored.
+const readBusy = async (user, fromKey, toKey) => {
+    if (!isActive(user)) return null
+
+    const busyByDate = {}
+    let error = null
+    try {
+        const ids = [...new Set(['primary', user.google.calendarId].filter(Boolean))]
+        const { data } = await calendarApi(user).freebusy.query({
+            requestBody: {
+                timeMin: localMidnight(fromKey).toISOString(),
+                timeMax: localMidnight(nextDay(toKey)).toISOString(),
+                timeZone: TIMEZONE,
+                items: ids.map((id) => ({ id })),
+            },
+        })
+        const parts = []
+        for (const [id, cal] of Object.entries(data?.calendars ?? {})) {
+            if (cal.errors?.length) {
+                parts.push(`${id}: ${cal.errors[0].reason}`)
+            }
+            for (const { start, end } of cal.busy ?? []) {
+                for (const [dateKey, s, e] of splitBusy(start, end)) {
+                    if (s === 0 && e === 1440) continue
+                    ;(busyByDate[dateKey] ??= []).push([s, e])
+                }
+            }
+        }
+        error = parts.length ? parts.join('; ') : null
+    } catch (err) {
+        console.error('Google Calendar busy read failed:', err.message)
+        error = err.message || 'Google Calendar error'
+        for (const k of Object.keys(busyByDate)) delete busyByDate[k]
+    }
+
+    lastBusyRead.set(String(user._id), { at: new Date(), error })
+    return { busyByDate, error }
+}
+
+const busyStatus = (user) => {
+    const last = lastBusyRead.get(String(user?._id))
+    return {
+        on: isActive(user),
+        lastReadAt: last ? last.at.toISOString() : null,
+        error: last ? last.error : null,
+    }
+}
+
 module.exports = {
+    readBusy,
+    busyStatus,
     isConfigured,
     createOAuthClient,
     calendarApi,

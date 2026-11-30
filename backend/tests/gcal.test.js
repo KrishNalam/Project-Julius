@@ -185,4 +185,121 @@ describe('gcal', () => {
         assert.equal(sync.status, 400)
         assert.deepEqual(g.calls, [])
     })
+    describe('readBusy / busyStatus', () => {
+        const gcal = require('../services/googleCalendar')
+        const PrepSlot = require('../models/PrepSlot')
+        const D1 = '2099-03-01'
+        const D2 = '2099-03-02'
+        const queryBody = () => callsOf('freebusy.query')[0].params.requestBody
+
+        it('unconnected → null, no calls, status off', async () => {
+            assert.equal(await gcal.readBusy(user, D1, D2), null)
+            assert.deepEqual(g.calls, [])
+            assert.deepEqual(gcal.busyStatus(user), { on: false, lastReadAt: null, error: null })
+        })
+
+        it('queries primary + target calendar over the local day range', async () => {
+            await g.connect(user)
+            await gcal.readBusy(user, D1, D2)
+            const body = queryBody()
+            assert.deepEqual(body.items, [{ id: 'primary' }, { id: 'cal_julius' }])
+            assert.equal(body.timeMin, new Date(2099, 2, 1).toISOString())
+            assert.equal(body.timeMax, new Date(2099, 2, 3).toISOString())
+            assert.equal(typeof body.timeZone, 'string')
+        })
+
+        it('dedupes when the target calendar is primary', async () => {
+            await g.connect(user)
+            user.google.calendarId = 'primary'
+            await user.save()
+            await gcal.readBusy(user, D1, D2)
+            assert.deepEqual(queryBody().items, [{ id: 'primary' }])
+        })
+
+        it('timed block → minutes on its local date', async () => {
+            await g.connect(user)
+            g.addBusy(D1, '09:30', '11:00')
+            g.addBusy(D1, '14:00', '15:15', 'cal_julius')
+            const res = await gcal.readBusy(user, D1, D2)
+            assert.equal(res.error, null)
+            assert.deepEqual(res.busyByDate, { [D1]: [[570, 660], [840, 915]] })
+        })
+
+        it('block spanning midnight is split across two dates', async () => {
+            await g.connect(user)
+            g.busy.primary = [
+                {
+                    start: new Date(2099, 2, 1, 22, 0).toISOString(),
+                    end: new Date(2099, 2, 2, 1, 30).toISOString(),
+                },
+            ]
+            const res = await gcal.readBusy(user, D1, D2)
+            assert.deepEqual(res.busyByDate, { [D1]: [[1320, 1440]], [D2]: [[0, 90]] })
+        })
+
+        it('all-day block is dropped', async () => {
+            await g.connect(user)
+            g.busy.primary = [
+                {
+                    start: new Date(2099, 2, 1).toISOString(),
+                    end: new Date(2099, 2, 2).toISOString(),
+                },
+            ]
+            g.addBusy(D2, '10:00', '11:00')
+            const res = await gcal.readBusy(user, D1, D2)
+            assert.deepEqual(res.busyByDate, { [D2]: [[600, 660]] })
+        })
+
+        it('per-calendar error → other calendar still used + error string', async () => {
+            await g.connect(user)
+            g.busyErrors.cal_julius = [{ domain: 'global', reason: 'notFound' }]
+            g.addBusy(D1, '09:00', '10:00')
+            const res = await gcal.readBusy(user, D1, D2)
+            assert.deepEqual(res.busyByDate, { [D1]: [[540, 600]] })
+            assert.equal(res.error, 'cal_julius: notFound')
+        })
+
+        it('freebusy failure → empty result with error, never throws', async () => {
+            await g.connect(user)
+            g.failNext('freebusy.query', 500)
+            const res = await gcal.readBusy(user, D1, D2)
+            assert.deepEqual(res.busyByDate, {})
+            assert.match(res.error, /freebusy\.query failed/)
+        })
+
+        it('busyStatus reflects the last read', async () => {
+            await g.connect(user)
+            assert.deepEqual(gcal.busyStatus(user), { on: true, lastReadAt: null, error: null })
+            await gcal.readBusy(user, D1, D2)
+            let status = gcal.busyStatus(user)
+            assert.equal(status.on, true)
+            assert.equal(status.error, null)
+            assert.ok(!Number.isNaN(Date.parse(status.lastReadAt)))
+
+            g.failNext('freebusy.query', 500)
+            await gcal.readBusy(user, D1, D2)
+            status = gcal.busyStatus(user)
+            assert.match(status.error, /failed/)
+        })
+
+        it('inserted task + slot bodies are transparent', async () => {
+            await g.connect(user)
+            await createTask()
+            const slot = await PrepSlot.create({
+                userId: user._id,
+                itemType: 'task',
+                itemId: user._id,
+                title: 'Prep: Essay',
+                date: '2099-02-28',
+                startTime: '09:00',
+                endTime: '10:00',
+            })
+            await gcal.pushItem(user, slot, 'slot')
+            const inserts = callsOf('events.insert')
+            assert.equal(inserts.length, 2)
+            for (const c of inserts) {
+                assert.equal(c.params.requestBody.transparency, 'transparent')
+            }
+        })
+    })
 })

@@ -32,6 +32,7 @@ router.get('/', async (req, res, next) => {
                 connected: user?.google?.connected ?? false,
                 email: user?.google?.email ?? null,
                 calendarId: user?.google?.calendarId ?? null,
+                busy: gcal.busyStatus(user),
             },
         })
     } catch (err) {
