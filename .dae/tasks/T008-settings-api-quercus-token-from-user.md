@@ -1,7 +1,7 @@
 ---
 id: T008
 title: Settings API + Quercus token from user
-state: doing
+state: review
 deps: T007
 milestone: 2
 machine: erebus
