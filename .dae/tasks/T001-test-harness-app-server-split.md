@@ -1,7 +1,7 @@
 ---
 id: T001
 title: Test harness + app/server split
-state: review
+state: merged
 deps: 
 milestone: 1
 machine: erebus
@@ -30,3 +30,5 @@ stub Quercus route so later tasks never edit `app.js`.
 - Node 22 on the server (`~/.local/node/bin`). Keep CommonJS.
 
 ## Log
+
+- 11-29 19:39 merged by queue, tests green
