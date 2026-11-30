@@ -64,3 +64,4 @@
 {"actor": "liaison", "event": "set", "task": "T013", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:38:18"}
 {"actor": "liaison", "event": "set", "task": "T014", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:38:18"}
 {"actor": "liaison", "event": "set", "task": "T016", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:38:18"}
+{"actor": "liaison", "event": "set", "task": "T013", "delegate": "2ec60fc1", "note": "", "ts": "2026-11-29T20:38:49"}
