@@ -1,7 +1,7 @@
 ---
 id: T012
 title: Frontend inline edits: task/event title+date, prep slot move/skip, sync-error badge
-state: doing
+state: review
 deps: T011
 milestone: 2
 machine: erebus
