@@ -79,6 +79,7 @@ const Planner = ({
     rules,
     slots,
     warnings,
+    overload = [],
     onAddRule,
     onDeleteRule,
     onUpdateSlot,
@@ -348,6 +349,38 @@ const Planner = ({
                     <CalendarClock size={20} />
                     Prep Schedule
                 </h2>
+
+                {overload.length > 0 && (
+                    <div className="overload-panel">
+                        {overload.map((entry) => (
+                            <div key={entry.date} className="overload-entry">
+                                <p className="overload-head">
+                                    <AlertTriangle size={16} />
+                                    {formatDueDate(entry.date)}: needs{' '}
+                                    {entry.neededHours}h, only{' '}
+                                    {entry.availableHours}h fit
+                                </p>
+                                <ul className="overload-items">
+                                    {entry.items.map((item) => (
+                                        <li key={item.id}>
+                                            <span className="overload-item-title">
+                                                {item.title}
+                                            </span>
+                                            <span className="overload-item-hours">
+                                                {item.placedHours}/
+                                                {item.neededHours}h
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
+                        <p className="overload-hint">
+                            Raise your daily limit or widen working hours (rules
+                            below)
+                        </p>
+                    </div>
+                )}
 
                 {warnings.length > 0 && (
                     <div className="warnings">

@@ -242,6 +242,17 @@ const Settings = ({ onQuercusSaved }) => {
 
     const { quercus, google } = settings
 
+    // Busy-time status (backend M3) — absent on older backends → render nothing
+    const busy = google.busy
+    let busyText = null
+    if (busy) {
+        if (!busy.on) busyText = 'Off — connect Google'
+        else if (busy.error) busyText = `On · ${busy.error}`
+        else if (busy.lastReadAt)
+            busyText = `On · last read ${new Date(busy.lastReadAt).toLocaleString()}`
+        else busyText = 'On · not read yet'
+    }
+
     return (
         <div className="settings">
             {/* Quercus */}
@@ -373,6 +384,18 @@ const Settings = ({ onQuercusSaved }) => {
                             )}
                             Connect Google
                         </button>
+                    </div>
+                )}
+                {busyText && (
+                    <div className="settings-busy">
+                        <span className="settings-note">Busy times:</span>
+                        <span
+                            className={`settings-busy-text ${
+                                busy.on && busy.error ? 'error' : ''
+                            }`}
+                        >
+                            {busyText}
+                        </span>
                     </div>
                 )}
                 {msgEl(googleMsg)}
