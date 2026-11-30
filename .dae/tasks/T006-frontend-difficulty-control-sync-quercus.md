@@ -1,7 +1,7 @@
 ---
 id: T006
 title: Frontend: difficulty control + Sync Quercus button
-state: doing
+state: review
 deps: T001
 milestone: 1
 machine: erebus

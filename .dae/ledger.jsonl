@@ -11,3 +11,4 @@
 {"actor": "liaison", "event": "set", "task": "T002", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T19:39:14"}
 {"actor": "liaison", "event": "set", "task": "T003", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T19:39:14"}
 {"actor": "liaison", "event": "set", "task": "T006", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T19:39:15"}
+{"actor": "liaison", "event": "set", "task": "T006", "state": "review", "note": "", "ts": "2026-11-29T19:40:37"}
