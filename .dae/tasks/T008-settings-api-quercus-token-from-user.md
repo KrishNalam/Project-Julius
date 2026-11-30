@@ -1,7 +1,7 @@
 ---
 id: T008
 title: Settings API + Quercus token from user
-state: review
+state: merged
 deps: T007
 milestone: 2
 machine: erebus
@@ -33,3 +33,5 @@ read endpoint the Settings tab uses; Quercus sync uses the saved token, falling 
 - Interfaces: ARCH routes table rows `GET /api/settings`, `PUT /api/settings/quercus`, `POST /api/quercus/sync`.
 
 ## Log
+
+- 11-29 20:12 merged by queue, tests green
