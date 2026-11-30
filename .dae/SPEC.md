@@ -9,7 +9,7 @@ Single user (Krish), runs locally. Backend: Express 5 + Mongoose (backend/), fro
 - Prep scheduler (services/scheduler.js): places 60-min prep blocks before due dates, within working hours, under a daily cap, up to 14 days back. Prep amount = task.prepHours (manual) or keyword-hours rule.
 - No tests.
 
-## Milestone 1 (this build) — tests, Quercus, difficulty-aware prep
+## Milestone 1 (done) — tests, Quercus, difficulty-aware prep
 - AC1: `npm test` in backend/ runs a node:test suite against an in-memory MongoDB (no network, no real credentials). Exits 0.
 - AC2: Quercus sync — with `QUERCUS_TOKEN` and `QUERCUS_BASE_URL` (default https://q.utoronto.ca) in .env, `POST /api/quercus/sync` pulls the user's active courses and their assignments/quizzes (Canvas REST API, paginated via Link headers) and upserts them as Tasks keyed by Canvas id (re-sync never duplicates; changed due dates update). Stores course code, assignment group weight (%) and points.
 - AC3: Missing/invalid token → 400/401 JSON error with a clear message; Canvas 5xx or network error → 502, no partial deletes.
@@ -20,7 +20,7 @@ Single user (Krish), runs locally. Backend: Express 5 + Mongoose (backend/), fro
 ## Non-goals (M1)
 Multi-user hardening, deployment, Gmail, LLM features.
 
-## Milestone 2 (this build) — Settings UI + direct Google Calendar control
+## Milestone 2 (done) — Settings UI + direct Google Calendar control
 - AC1: Settings page (frontend route/tab) where the user enters and saves: Quercus token + base URL (stored on the User doc, never returned in full — masked like `••••abcd`), and sees Google connection status. `POST /api/quercus/sync` uses the user's saved token, falling back to env QUERCUS_TOKEN.
 - AC2: Choose the Google account: "Connect Google" always shows Google's account chooser (`prompt: 'select_account consent'`); "Switch account" disconnects and reconnects. Status shows the connected account email.
 - AC3: Choose the target calendar: `GET /api/google/calendars` lists the account's writable calendars (+ option "Create 'Julius' calendar"); `PUT /api/google/calendar {calendarId}` saves it. All pushes go to that calendar.
@@ -28,11 +28,19 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - AC5: Switching calendar moves future Julius-owned events: deletes them from the old calendar and recreates them in the new one (ids updated); events Julius didn't create are never touched.
 - AC6: Tests mock googleapis (no network); `npm test` stays green.
 
+## Milestone 3 (this build) — Planning v2: plan ahead for everything, realistically
+- AC1: Every incomplete Quercus item with a future due date gets prep (difficulty 1 → 1h) — no difficulty threshold. One-time backfill sets needsPrep on existing future, incomplete synced tasks; re-sync keeps a user's explicit "no prep" choice (needsPrepOverridden).
+- AC2: Busy-time aware: when Google is connected, the planner reads busy times (freebusy.query on the user's primary + target calendars, excluding Julius-created prep events) for the planning horizon and never places prep over them. Google failure → plan without busy data and surface a warning; never crash.
+- AC3: Most-constrained-first: items are placed in order of (fewest available hours in their window ÷ hours needed), so short-window items aren't crowded out by long-window ones; ties by due date then difficulty desc.
+- AC4: Overflow: if an item can't fit in its difficulty window, extend the window earlier (up to 21 days, never before today) before giving up; whatever still doesn't fit is reported per day as "overloaded" in GET /api/planner (`overload: [{date, neededHours, availableHours, items:[...]}]`) and shown in the Planner UI.
+- AC5: Frontend: Planner shows overload warnings with the affected items and a hint (raise daily cap / working hours); Settings shows busy-time status (on/off, last read).
+- AC6: Tests (mocked googleapis freebusy) cover the 10-quizzes-due-same-day case: all get prep, none overlap busy blocks, constrained items placed first.
+
 ## Future milestones (record — not built yet)
-- M3: Gmail read-only (OAuth, gmail.readonly) → LLM (Claude API, Haiku) extracts events/deadlines from emails → proposed events the user confirms; planner reschedules prep/gym around them.
-- M4: "Tell Julius" chat — natural-language facts/preferences ("gym MWF evenings", "MAT137 midterm is hard") stored as rules/overrides via Claude API tool calls.
-- M5: Study overview — from syllabus (Quercus files/pages + uploaded docs) and test coverage, LLM produces a per-prep-block "what to study" plan attached to each PrepSlot.
-- M6: Habit blocks (gym, meals, sleep) as flexible recurring rules the scheduler places around fixed events.
+- M4: Gmail read-only (OAuth, gmail.readonly) → LLM (Claude API, Haiku) extracts events/deadlines from emails → proposed events the user confirms; planner reschedules prep/gym around them.
+- M5: "Tell Julius" chat — natural-language facts/preferences ("gym MWF evenings", "MAT137 midterm is hard") stored as rules/overrides via Claude API tool calls.
+- M6: Study overview — from syllabus (Quercus files/pages + uploaded docs) and test coverage, LLM produces a per-prep-block "what to study" plan attached to each PrepSlot.
+- M7: Habit blocks (gym, meals, sleep) as flexible recurring rules the scheduler places around fixed events.
 - Later: background re-planning (cron) when new emails/assignments arrive; push to Google Calendar automatically.
 
 ## Constraints
