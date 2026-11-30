@@ -1,7 +1,7 @@
 ---
 id: T002
 title: Difficulty service + Task schema + tasks routes
-state: review
+state: merged
 deps: T001
 milestone: 1
 machine: erebus
@@ -29,3 +29,5 @@ in the tasks routes. Quercus sync (T004) and the scheduler (T005) build on these
 - Interfaces: ARCH Modules rows for difficulty.js / Task.js / tasks.js; "Difficulty rules"; "Data model". Use `tests/helpers.js` from T001.
 
 ## Log
+
+- 11-29 19:43 merged by queue, tests green
