@@ -6,7 +6,7 @@ deps: T002
 milestone: 1
 machine: erebus
 model: claude-sonnet-5-5
-rounds: 0
+rounds: 1
 test: cd backend && npm ci && npm test -- --test-name-pattern=scheduler
 ---
 
@@ -31,3 +31,5 @@ difficulty-scaled lookback, and blocks spread across the window instead of clust
 - Interfaces: ARCH "Scheduler changes", "Difficulty rules".
 
 ## Log
+
+- 11-29 19:47 BLOCK r1: scheduler.js:207 pass-0 break skips fallback to all days when preferred days are full
