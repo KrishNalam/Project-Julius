@@ -29,10 +29,11 @@ describe('smoke', () => {
         assert.deepEqual(res.body, [])
     })
 
-    it('POST /api/quercus/sync with token → 501', async () => {
+    it('POST /api/quercus/sync without QUERCUS_TOKEN → 400', async () => {
+        delete process.env.QUERCUS_TOKEN
         const { token } = await h.makeUser('q@test.dev')
         const res = await h.request('POST', '/api/quercus/sync', { token })
-        assert.equal(res.status, 501)
-        assert.deepEqual(res.body, { error: 'Not implemented' })
+        assert.equal(res.status, 400)
+        assert.deepEqual(res.body, { error: 'QUERCUS_TOKEN is not set in backend/.env' })
     })
 })
