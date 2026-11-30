@@ -123,9 +123,29 @@ const placeBlock = (dateKey, minutes, config, occupiedByDate, usedByDate) => {
     return null
 }
 
-// Rebuild the user's entire prep schedule from scratch.
+// Serialise async work per user so concurrent replans can't race into duplicate slots.
+// ponytail: in-process lock, single node process; move to a DB lock if we ever run >1 instance.
+const locks = new Map() // userId string -> tail of that user's promise chain
+const withUserLock = (userId, fn) => {
+    const key = String(userId)
+    const run = (locks.get(key) ?? Promise.resolve()).then(fn)
+    const tail = run.catch(() => {})
+    locks.set(key, tail)
+    tail.then(() => {
+        if (locks.get(key) === tail) locks.delete(key)
+    })
+    return run
+}
+
+const slotKey = (s) =>
+    `${s.itemId}|${s.date}|${s.startTime}|${s.endTime}|${s.title}`
+
+// Rebuild the user's prep schedule, diffing against what's stored so unchanged
+// slots keep their DB docs and Google events.
 // Blocks are spread backward from the due date (one per day per pass), so a
 // Monday test gets prepped on Sunday first, then Saturday, and so on.
+// Pinned slots (user-moved) are kept as-is and count against the item's need
+// and the daily cap; skipped slots (user-deleted) only keep their window busy.
 const replan = async (userId) => {
     const todayKey = toDateKey(new Date())
 
@@ -152,9 +172,35 @@ const replan = async (userId) => {
     const slots = []
     const warnings = []
 
+    // Pinned/skipped slots only survive while their item is still active
+    const activeIds = new Set(items.map(({ item }) => String(item._id)))
+    const staleSlots = []
+    const pinned = []
+    const skipped = []
+    const regular = []
+    for (const slot of oldSlots) {
+        if ((slot.pinned || slot.skipped) && !activeIds.has(String(slot.itemId))) {
+            staleSlots.push(slot)
+        } else if (slot.skipped) skipped.push(slot)
+        else if (slot.pinned) pinned.push(slot)
+        else regular.push(slot)
+    }
+
+    const pinnedMinutes = {} // itemId -> minutes already pinned
+    for (const slot of [...pinned, ...skipped]) {
+        const start = toMinutes(slot.startTime)
+        const end = toMinutes(slot.endTime)
+        ;(occupiedByDate[slot.date] ??= []).push([start, end])
+        if (slot.pinned) {
+            usedByDate[slot.date] = (usedByDate[slot.date] ?? 0) + (end - start)
+            const id = String(slot.itemId)
+            pinnedMinutes[id] = (pinnedMinutes[id] ?? 0) + (end - start)
+        }
+    }
+
     for (const { item, type } of items) {
-        let remaining = prepMinutesFor(item, config)
-        const requested = remaining
+        const requested = prepMinutesFor(item, config)
+        let remaining = Math.max(0, requested - (pinnedMinutes[String(item._id)] ?? 0))
 
         // Candidate days: due date - 1 back to the lookback window, never past
         // today. Tasks scale the window by difficulty; events keep 14 days.
@@ -218,35 +264,53 @@ const replan = async (userId) => {
         }
     }
 
-    // If the plan is identical to what's stored, keep the existing slots
-    // (and their gcalEventIds) — no DB or Google Calendar churn.
-    const signature = (list) =>
-        list
-            .map((s) => `${s.itemId}|${s.date}|${s.startTime}|${s.endTime}`)
-            .sort()
-            .join(';')
-    if (signature(slots) === signature(oldSlots)) {
-        return { slots: oldSlots, warnings, changed: false, removedSlots: [] }
+    // Diff the plan against the stored regular slots: keep matches (gcalEventId
+    // intact), delete the leftovers, insert what's new.
+    const available = new Map()
+    for (const old of regular) {
+        const key = slotKey(old)
+        if (!available.has(key)) available.set(key, [])
+        available.get(key).push(old)
     }
+    const kept = []
+    const toInsert = []
+    const planned = slots.map((slot) => {
+        const match = available.get(slotKey(slot))?.shift()
+        if (match) {
+            kept.push(match)
+            return match
+        }
+        toInsert.push(slot)
+        return slot
+    })
+    const removedSlots = [...[...available.values()].flat(), ...staleSlots]
 
-    await PrepSlot.deleteMany({ userId })
-    const created = slots.length > 0 ? await PrepSlot.insertMany(slots) : []
+    if (removedSlots.length > 0) {
+        await PrepSlot.deleteMany({ _id: { $in: removedSlots.map((s) => s._id) } })
+    }
+    const addedSlots = toInsert.length > 0 ? await PrepSlot.insertMany(toInsert) : []
+    const created = new Map(toInsert.map((raw, idx) => [raw, addedSlots[idx]]))
 
-    return { slots: created, warnings, changed: true, removedSlots: oldSlots }
+    return {
+        slots: [...planned.map((s) => created.get(s) ?? s), ...pinned],
+        warnings,
+        changed: removedSlots.length > 0 || addedSlots.length > 0,
+        removedSlots,
+        addedSlots,
+    }
 }
 
 // Replan and mirror the result to Google Calendar (failures are recorded, never thrown)
-const replanAndSync = async (user) => {
-    const result = await replan(user._id)
-    if (result.changed) {
+const replanAndSync = (user) =>
+    withUserLock(user._id, async () => {
+        const result = await replan(user._id)
         for (const old of result.removedSlots) {
             await gcal.removeItem(user, old.gcalEventId)
         }
-        for (const slot of result.slots) {
+        for (const slot of result.addedSlots) {
             await gcal.pushItem(user, slot, 'slot')
         }
-    }
-    return result
-}
+        return result
+    })
 
-module.exports = { replan, replanAndSync, prepMinutesFor, buildConfig }
+module.exports = { replan, replanAndSync, withUserLock, prepMinutesFor, buildConfig }

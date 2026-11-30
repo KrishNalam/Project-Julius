@@ -1,7 +1,8 @@
 const mongoose = require('mongoose')
 
 // An auto-scheduled block of prep time for a flagged task/event.
-// Slots are regenerated wholesale whenever the schedule or rules change.
+// Regular slots are diffed on every replan; pinned = user moved it (kept as-is),
+// skipped = user deleted it (window stays busy, hidden from the API).
 const prepSlotSchema = new mongoose.Schema(
     {
         userId: {
@@ -16,6 +17,8 @@ const prepSlotSchema = new mongoose.Schema(
         date: { type: String, required: true }, // 'YYYY-MM-DD'
         startTime: { type: String, required: true }, // 'HH:MM'
         endTime: { type: String, required: true }, // 'HH:MM'
+        pinned: { type: Boolean, default: false },
+        skipped: { type: Boolean, default: false },
         gcalEventId: String,
         gcalSyncError: { type: String, default: null }, // last Google error; null = in sync
     },
