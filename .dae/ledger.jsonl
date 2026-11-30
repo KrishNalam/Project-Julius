@@ -5,3 +5,4 @@
 {"actor": "liaison", "event": "new", "task": "T004", "ts": "2026-11-29T19:31:03"}
 {"actor": "liaison", "event": "new", "task": "T005", "ts": "2026-11-29T19:31:03"}
 {"actor": "liaison", "event": "new", "task": "T006", "ts": "2026-11-29T19:31:03"}
+{"actor": "liaison", "event": "set", "task": "T001", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T19:35:58"}

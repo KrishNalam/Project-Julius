@@ -1,11 +1,11 @@
 ---
 id: T001
 title: Test harness + app/server split
-state: todo
+state: doing
 deps: 
 milestone: 1
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test
 ---
