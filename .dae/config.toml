@@ -1,0 +1,6 @@
+name = "julius"
+test_cmd = ""            # full suite the merge queue runs, e.g. "npm test"
+hub = "erebus:~/dae/hub/julius.git"
+server_path = "~/dae/julius"   # worker checkout on the server
+server_project_id = ""   # T3 projectId on the server, filled by the Liaison
+max_review_rounds = 2
