@@ -3,13 +3,14 @@ const Event = require('../models/Event')
 const Rule = require('../models/Rule')
 const PrepSlot = require('../models/PrepSlot')
 const gcal = require('./googleCalendar')
+const { prepHoursFor, lookbackDaysFor } = require('./difficulty')
 
 // Defaults, overridable via working-hours / daily-cap rules
 const DEFAULT_WORK_START = 9 * 60 // 09:00
 const DEFAULT_WORK_END = 21 * 60 // 21:00
 const DEFAULT_DAILY_CAP = 4 * 60 // minutes of prep per day
 const BLOCK_MINUTES = 60 // one prep block
-const LOOKBACK_DAYS = 14 // how far before the due date we'll schedule
+const EVENT_LOOKBACK_DAYS = 14 // events: how far before the due date we'll schedule
 
 const toMinutes = (hhmm) => {
     const [h, m] = hhmm.split(':').map(Number)
@@ -74,12 +75,13 @@ const buildConfig = (rules) => {
     return config
 }
 
-// Minutes of prep an item needs: keyword rules win over the item's own estimate
+// Minutes of prep an item needs: keyword rule > manual prepHours > difficulty
 const prepMinutesFor = (item, config) => {
     const title = item.title.toLowerCase()
     const match = config.keywordHours.find((k) => title.includes(k.keyword))
     if (match) return match.minutes
-    return Math.round((item.prepHours ?? 1) * 60)
+    if (item.prepHours != null) return Math.round(item.prepHours * 60)
+    return Math.round(prepHoursFor(item.difficulty ?? 3) * 60)
 }
 
 // Free intervals within working hours on one day, given blocked rules and
@@ -154,18 +156,32 @@ const replan = async (userId) => {
         let remaining = prepMinutesFor(item, config)
         const requested = remaining
 
-        // Candidate days: due date - 1 back to at most LOOKBACK_DAYS, never past
+        // Candidate days: due date - 1 back to the lookback window, never past
+        // today. Tasks scale the window by difficulty; events keep 14 days.
+        const lookback =
+            type === 'task' ? lookbackDaysFor(item.difficulty ?? 3) : EVENT_LOOKBACK_DAYS
         const days = []
-        for (let i = 1; i <= LOOKBACK_DAYS; i++) {
+        for (let i = 1; i <= lookback; i++) {
             const key = addDays(item.dueDate, -i)
             if (key < todayKey) break
             days.push(key)
         }
 
-        // Multiple passes: one block per day per pass spreads the load
-        for (let pass = 0; remaining >= 30 && pass < 10; pass++) {
+        // Pass 0 tries only evenly spread preferred days (n blocks across the
+        // window); later passes fall back to one block per day over all days.
+        // Each productive pass places >= 30 min, so the loop terminates.
+        const n = Math.ceil(remaining / BLOCK_MINUTES)
+        const preferred = [
+            ...new Set(
+                Array.from({ length: n }, (_, i) =>
+                    Math.floor((i * days.length) / n)
+                ).map((idx) => days[idx])
+            ),
+        ].filter(Boolean)
+
+        for (let pass = 0; remaining >= 30; pass++) {
             let placedThisPass = false
-            for (const dateKey of days) {
+            for (const dateKey of pass === 0 ? preferred : days) {
                 if (remaining < 30) break
                 const block = placeBlock(
                     dateKey,
@@ -233,4 +249,4 @@ const replanAndSync = async (user) => {
     return result
 }
 
-module.exports = { replan, replanAndSync }
+module.exports = { replan, replanAndSync, prepMinutesFor, buildConfig }
