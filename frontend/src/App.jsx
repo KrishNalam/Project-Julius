@@ -51,7 +51,12 @@ function App() {
     const [rules, setRules] = useState([])
     const [prepSlots, setPrepSlots] = useState([])
     const [warnings, setWarnings] = useState([])
-    const [view, setView] = useState('tasks')
+    // OAuth return lands on /?google=... — open Settings so the result shows without a click
+    const [view, setView] = useState(() =>
+        new URLSearchParams(window.location.search).has('google')
+            ? 'settings'
+            : 'tasks'
+    )
 
     // The plan is regenerated server-side after every change — refetch it
     const refreshPlan = useCallback(async () => {
@@ -147,6 +152,15 @@ function App() {
         await refreshPlan()
     }
 
+    const updateTask = async (id, patch) => {
+        const updated = await apiFetch(`/api/tasks/${id}`, {
+            method: 'PATCH',
+            body: patch,
+        })
+        setTasks((prev) => prev.map((t) => (t.id === id ? withId(updated) : t)))
+        await refreshPlan()
+    }
+
     const deleteTask = async (id) => {
         await apiFetch(`/api/tasks/${id}`, { method: 'DELETE' })
         setTasks((prev) => prev.filter((t) => t.id !== id))
@@ -170,6 +184,28 @@ function App() {
         setEvents((prev) =>
             prev.map((e) => (e.id === event.id ? withId(updated) : e))
         )
+        await refreshPlan()
+    }
+
+    const updateEvent = async (id, patch) => {
+        const updated = await apiFetch(`/api/events/${id}`, {
+            method: 'PATCH',
+            body: patch,
+        })
+        setEvents((prev) => prev.map((e) => (e.id === id ? withId(updated) : e)))
+        await refreshPlan()
+    }
+
+    const updateSlot = async (id, patch) => {
+        await apiFetch(`/api/planner/slots/${id}`, {
+            method: 'PATCH',
+            body: patch,
+        })
+        await refreshPlan()
+    }
+
+    const skipSlot = async (id) => {
+        await apiFetch(`/api/planner/slots/${id}`, { method: 'DELETE' })
         await refreshPlan()
     }
 
@@ -283,6 +319,7 @@ function App() {
                             onDeleteTask={deleteTask}
                             onToggleFlag={toggleTaskFlag}
                             onSetDifficulty={setTaskDifficulty}
+                            onUpdateTask={updateTask}
                         />
                     </div>
                 </div>
@@ -307,6 +344,7 @@ function App() {
                     onDeleteEvent={deleteEvent}
                     onDeleteDocument={deleteDocument}
                     onToggleEventFlag={toggleEventFlag}
+                    onUpdateEvent={updateEvent}
                 />
             )}
 
@@ -319,6 +357,8 @@ function App() {
                     warnings={warnings}
                     onAddRule={addRule}
                     onDeleteRule={deleteRule}
+                    onUpdateSlot={updateSlot}
+                    onSkipSlot={skipSlot}
                 />
             )}
         </div>

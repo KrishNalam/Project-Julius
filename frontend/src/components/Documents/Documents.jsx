@@ -1,11 +1,15 @@
 import { useMemo, useRef, useState } from 'react'
 import {
+    AlertTriangle,
     CalendarPlus,
+    Check,
     FileText,
     Flag,
     Loader2,
+    Pencil,
     Trash2,
     Upload,
+    X,
 } from 'lucide-react'
 import { apiFetch } from '../../api'
 import { formatDueDate } from '../../utils/date'
@@ -19,7 +23,13 @@ const Documents = ({
     onDeleteEvent,
     onDeleteDocument,
     onToggleEventFlag,
+    onUpdateEvent,
 }) => {
+    const [editingId, setEditingId] = useState(null)
+    const [draft, setDraft] = useState({ title: '', dueDate: '' })
+    const [saving, setSaving] = useState(false)
+    const [editError, setEditError] = useState(null)
+
     const [parsing, setParsing] = useState(false)
     const [error, setError] = useState(null)
     const [result, setResult] = useState(null) // { filename, dates }
@@ -84,6 +94,35 @@ const Documents = ({
         if (next.has(index)) next.delete(index)
         else next.add(index)
         setFlagged(next)
+    }
+
+    const startEdit = (event) => {
+        setEditingId(event.id)
+        setDraft({ title: event.title ?? '', dueDate: event.dueDate ?? '' })
+        setEditError(null)
+    }
+
+    const saveEdit = async (e) => {
+        e.preventDefault()
+        const title = draft.title.trim()
+        if (!title) {
+            setEditError('Title cannot be empty')
+            return
+        }
+        if (!draft.dueDate) {
+            setEditError('Pick a date')
+            return
+        }
+        setSaving(true)
+        setEditError(null)
+        try {
+            await onUpdateEvent(editingId, { title, dueDate: draft.dueDate })
+            setEditingId(null)
+        } catch (err) {
+            setEditError(err.message)
+        } finally {
+            setSaving(false)
+        }
     }
 
     const importSelected = async () => {
@@ -255,10 +294,83 @@ const Documents = ({
                             <div className="document-events">
                                 {docEvents.map((event) => (
                                     <div key={event.id} className="doc-event">
+                                        {editingId === event.id ? (
+                                            <form
+                                                className="doc-event-edit"
+                                                onSubmit={saveEdit}
+                                            >
+                                                <input
+                                                    type="text"
+                                                    className="edit-title"
+                                                    value={draft.title}
+                                                    onChange={(e) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            title: e.target.value,
+                                                        })
+                                                    }
+                                                    aria-label="Title"
+                                                    autoFocus
+                                                />
+                                                <input
+                                                    type="date"
+                                                    value={draft.dueDate}
+                                                    onChange={(e) =>
+                                                        setDraft({
+                                                            ...draft,
+                                                            dueDate:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    aria-label="Date"
+                                                />
+                                                <button
+                                                    type="submit"
+                                                    className="task-btn complete-btn"
+                                                    disabled={saving}
+                                                    title="Save"
+                                                >
+                                                    <Check size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="task-btn delete-btn"
+                                                    onClick={() =>
+                                                        setEditingId(null)
+                                                    }
+                                                    title="Cancel"
+                                                >
+                                                    <X size={14} />
+                                                </button>
+                                                {editError && (
+                                                    <span className="edit-error">
+                                                        {editError}
+                                                    </span>
+                                                )}
+                                            </form>
+                                        ) : (
+                                            <>
                                         <div className="doc-event-info">
                                             <span className="doc-event-date">
                                                 {formatDueDate(event.dueDate)}
+                                                {event.gcalSyncError && (
+                                                    <span
+                                                        className="sync-error"
+                                                        title={
+                                                            event.gcalSyncError
+                                                        }
+                                                    >
+                                                        <AlertTriangle
+                                                            size={14}
+                                                        />
+                                                    </span>
+                                                )}
                                             </span>
+                                            {event.title && (
+                                                <span className="doc-event-title">
+                                                    {event.title}
+                                                </span>
+                                            )}
                                             <span
                                                 className="doc-event-context"
                                                 title={event.context}
@@ -266,6 +378,15 @@ const Documents = ({
                                                 {event.context}
                                             </span>
                                         </div>
+                                        {onUpdateEvent && (
+                                            <button
+                                                className="task-btn"
+                                                onClick={() => startEdit(event)}
+                                                title="Edit title and date"
+                                            >
+                                                <Pencil size={14} />
+                                            </button>
+                                        )}
                                         <button
                                             className={`task-btn flag-btn ${
                                                 event.needsPrep ? 'flagged' : ''
@@ -290,6 +411,8 @@ const Documents = ({
                                         >
                                             <Trash2 size={14} />
                                         </button>
+                                            </>
+                                        )}
                                     </div>
                                 ))}
                             </div>
