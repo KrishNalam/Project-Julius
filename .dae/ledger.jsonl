@@ -27,3 +27,4 @@
 {"actor": "liaison", "event": "set", "task": "T005", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T19:50:17"}
 {"actor": "liaison", "event": "new", "task": "T007", "ts": "2026-11-29T19:53:52"}
 {"actor": "liaison", "event": "new", "task": "T007", "ts": "2026-11-29T20:02:24"}
+{"actor": "liaison", "event": "new", "task": "T008", "ts": "2026-11-29T20:02:24"}
