@@ -22,3 +22,4 @@
 {"actor": "liaison", "event": "set", "task": "T005", "state": "review", "note": "", "ts": "2026-11-29T19:44:57"}
 {"actor": "liaison", "event": "set", "task": "T004", "state": "review", "note": "", "ts": "2026-11-29T19:45:14"}
 {"actor": "liaison", "event": "set", "task": "T004", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T19:46:43"}
+{"actor": "liaison", "event": "set", "task": "T005", "rounds": "1", "state": "doing", "note": "BLOCK r1: scheduler.js:207 pass-0 break skips fallback to all days when preferred days are full", "ts": "2026-11-29T19:47:09"}
