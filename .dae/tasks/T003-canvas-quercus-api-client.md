@@ -1,7 +1,7 @@
 ---
 id: T003
 title: Canvas (Quercus) API client
-state: review
+state: merged
 deps: T001
 milestone: 1
 machine: erebus
@@ -32,3 +32,5 @@ courses' assignments/quizzes into `Item`s with effective weight. No DB, no Expre
 - Interfaces: ARCH "Canvas (Quercus) contract" (endpoints, fields, Item shape, error messages).
 
 ## Log
+
+- 11-29 19:42 merged by queue, tests green

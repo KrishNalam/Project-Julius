@@ -14,3 +14,4 @@
 {"actor": "liaison", "event": "set", "task": "T006", "state": "review", "note": "", "ts": "2026-11-29T19:40:37"}
 {"actor": "liaison", "event": "set", "task": "T002", "state": "review", "note": "", "ts": "2026-11-29T19:40:54"}
 {"actor": "liaison", "event": "set", "task": "T003", "state": "review", "note": "", "ts": "2026-11-29T19:40:55"}
+{"actor": "liaison", "event": "set", "task": "T003", "state": "merged", "note": "merged by queue, tests green", "ts": "2026-11-29T19:42:24"}
