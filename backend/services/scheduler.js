@@ -204,7 +204,9 @@ const replan = async (userId) => {
                     placedThisPass = true
                 }
             }
-            if (!placedThisPass) break
+            // Pass 0 may place nothing when every preferred day is full or
+            // blocked; fall through to the all-days pass before giving up.
+            if (!placedThisPass && pass > 0) break
         }
 
         if (remaining >= 30) {

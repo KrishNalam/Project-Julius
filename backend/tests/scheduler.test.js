@@ -96,6 +96,46 @@ describe('scheduler', () => {
         )
     })
 
+    describe('falls back to all days when preferred days are unavailable', () => {
+        const weekdayOf = (key) => {
+            const [y, m, d] = key.split('-').map(Number)
+            return new Date(y, m - 1, d).getDay()
+        }
+        const blockWholeDay = (dateKey) =>
+            Rule.create({
+                userId: user._id,
+                type: 'blocked-time',
+                days: [weekdayOf(dateKey)],
+                startTime: '00:00',
+                endTime: '23:59',
+            })
+
+        it('difficulty 1 with due−1 blocked still schedules on due−2', async () => {
+            const due = dayKey(25)
+            await blockWholeDay(shift(due, -1))
+            await makeTask({ title: 'Quiz', dueDate: due, difficulty: 1, prepHours: null })
+            const { slots, warnings } = await replan(user._id)
+            assert.equal(warnings.length, 0)
+            assert.equal(slots.length, 1)
+            assert.equal(slots[0].date, shift(due, -2))
+            assert.equal(totalMinutes(slots), 60)
+        })
+
+        it('difficulty 3 with all preferred days blocked uses the other days', async () => {
+            const due = dayKey(25)
+            const blocked = [1, 3, 5, 7].map((i) => shift(due, -i))
+            for (const key of blocked) await blockWholeDay(key)
+            await makeTask({ title: 'Report', dueDate: due, difficulty: 3, prepHours: null })
+            const { slots, warnings } = await replan(user._id)
+            assert.equal(warnings.length, 0)
+            assert.equal(totalMinutes(slots), 240)
+            const blockedWeekdays = blocked.map(weekdayOf)
+            for (const s of slots) {
+                assert.ok(!blockedWeekdays.includes(weekdayOf(s.date)), `${s.date} is blocked`)
+            }
+        })
+    })
+
     it('daily cap above 10h is not silently limited to 10 passes', async () => {
         const due = dayKey(25)
         await Rule.create({ userId: user._id, type: 'daily-cap', hours: 24 })
