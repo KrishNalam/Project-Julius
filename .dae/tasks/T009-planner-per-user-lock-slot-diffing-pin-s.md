@@ -1,7 +1,7 @@
 ---
 id: T009
 title: Planner: per-user lock, slot diffing, pin/skip slot routes
-state: review
+state: merged
 deps: T007
 milestone: 2
 machine: erebus
@@ -35,3 +35,5 @@ that every direct edit triggers a replan; and let the user move (pin) or delete 
 - Interfaces: ARCH "Planner churn fix (backlog H, T009)", routes table rows for `/api/planner*`.
 
 ## Log
+
+- 11-29 20:14 merged by queue, tests green
