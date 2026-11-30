@@ -28,8 +28,8 @@ const findSlot = async (id, userId) => {
 router.get('/', async (req, res, next) => {
     try {
         const user = await User.findById(req.userId)
-        const { slots, warnings } = await replanAndSync(user)
-        res.json({ slots, warnings })
+        const { slots, warnings, overload } = await replanAndSync(user)
+        res.json({ slots, warnings, overload })
     } catch (err) {
         next(err)
     }

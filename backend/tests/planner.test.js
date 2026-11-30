@@ -55,18 +55,72 @@ describe('planner', () => {
         assert.equal(callsOf('events.insert').length, stored.length)
     })
 
-    it('an unchanged plan makes zero Google calls', async () => {
+    it('an unchanged plan makes zero events.* Google calls', async () => {
         await makeTask({ title: 'Midterm' })
         const first = await getPlanner()
         assert.ok(first.body.slots.length > 0)
         g.calls.length = 0
 
         const second = await getPlanner()
-        assert.equal(g.calls.length, 0)
+        assert.equal(g.calls.filter((c) => c.method.startsWith('events.')).length, 0)
         assert.deepEqual(
             second.body.slots.map((s) => s._id),
             first.body.slots.map((s) => s._id)
         )
+    })
+
+    it('10 difficulty-1 tasks due the same day all fit around busy time (AC6)', async () => {
+        const due = dayKey(7)
+        for (let i = 0; i < 10; i++) {
+            await makeTask({ title: `Quiz ${i}`, dueDate: due, difficulty: 1, prepHours: null })
+        }
+        g.addBusy(dayKey(5), '09:00', '13:00')
+        g.addBusy(dayKey(6), '09:00', '13:00')
+        g.addBusy(dayKey(6), '14:00', '15:00', 'cal_julius')
+
+        const res = await getPlanner()
+        assert.equal(res.status, 200)
+        assert.deepEqual(res.body.overload, [])
+        assert.deepEqual(res.body.warnings, [])
+
+        const busy = {
+            [dayKey(5)]: [[9 * 60, 13 * 60]],
+            [dayKey(6)]: [
+                [9 * 60, 13 * 60],
+                [14 * 60, 15 * 60],
+            ],
+        }
+        const perTask = {}
+        for (const s of res.body.slots) {
+            perTask[s.itemId] = (perTask[s.itemId] ?? 0) + minutes(s.endTime) - minutes(s.startTime)
+            const start = minutes(s.startTime)
+            const end = minutes(s.endTime)
+            for (const [bs, be] of busy[s.date] ?? []) {
+                assert.ok(end <= bs || start >= be, `${s.date} ${s.startTime} overlaps busy`)
+            }
+            assert.ok(s.date < due)
+        }
+        assert.equal(Object.keys(perTask).length, 10)
+        for (const mins of Object.values(perTask)) assert.ok(mins >= 60)
+        // the window had to extend earlier than due−2
+        assert.ok(res.body.slots.some((s) => s.date < dayKey(5)))
+
+        const queries = callsOf('freebusy.query')
+        assert.equal(queries.length, 1)
+        assert.deepEqual(
+            queries[0].params.requestBody.items.map((i) => i.id).sort(),
+            ['cal_julius', 'primary']
+        )
+    })
+
+    it('a Google busy-read failure still plans, with one warning', async () => {
+        await makeTask({ title: 'Midterm' })
+        g.failNext('freebusy.query')
+        const res = await getPlanner()
+        assert.equal(res.status, 200)
+        assert.ok(res.body.slots.length > 0)
+        assert.equal(res.body.warnings.length, 1)
+        assert.match(res.body.warnings[0], /^Couldn't read Google busy times/)
     })
 
     it('changing one task only touches that task’s slots', async () => {
