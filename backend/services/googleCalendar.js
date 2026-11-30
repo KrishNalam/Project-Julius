@@ -204,6 +204,70 @@ const syncAll = async (user) => {
     return { synced, failed }
 }
 
+// 'YYYY-MM-DD' for today, local time (same convention as task due dates)
+const todayKey = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate()
+    ).padStart(2, '0')}`
+}
+
+// Calendars Julius may write to (writer/owner access only)
+const listCalendars = async (user) => {
+    const { data } = await calendarApi(user).calendarList.list({
+        minAccessRole: 'writer',
+    })
+    return (data.items ?? []).map((c) => ({
+        id: c.id,
+        summary: c.summary,
+        primary: Boolean(c.primary),
+    }))
+}
+
+// Switch the target calendar. Future Julius-owned events (only ids we stored)
+// are moved with events.move so their ids stay the same; past ones stay put.
+// A failed move queues the old copy for deletion and clears the item's id so
+// the next sync recreates it in the new calendar.
+const moveToCalendar = async (user, newId) => {
+    const old = user.google.calendarId
+    let moved = 0
+    let failed = 0
+
+    if (old && old !== newId) {
+        const today = todayKey()
+        const [tasks, events, slots] = await Promise.all([
+            Task.find({ userId: user._id, dueDate: { $gte: today }, gcalEventId: { $nin: [null, ''] } }),
+            Event.find({ userId: user._id, dueDate: { $gte: today }, gcalEventId: { $nin: [null, ''] } }),
+            PrepSlot.find({ userId: user._id, date: { $gte: today }, gcalEventId: { $nin: [null, ''] } }),
+        ])
+        const docs = [...tasks, ...events, ...slots.filter((s) => s.skipped !== true)]
+        const api = calendarApi(user)
+
+        for (const doc of docs) {
+            const eventId = doc.gcalEventId
+            try {
+                await api.events.move({ calendarId: old, eventId, destination: newId })
+                moved++
+            } catch (err) {
+                failed++
+                console.error('Google Calendar move failed:', err.message)
+                user.google.pendingDeletes.push({ calendarId: old, eventId })
+                doc.gcalEventId = undefined
+                doc.gcalSyncError = err.message || 'Google Calendar error'
+                try {
+                    await doc.save()
+                } catch (saveErr) {
+                    console.error('Could not record move failure:', saveErr.message)
+                }
+            }
+        }
+    }
+
+    user.google.calendarId = newId
+    await user.save()
+    return { moved, failed }
+}
+
 module.exports = {
     isConfigured,
     createOAuthClient,
@@ -213,5 +277,7 @@ module.exports = {
     pushItem,
     removeItem,
     syncAll,
+    listCalendars,
+    moveToCalendar,
     CALENDAR_NAME,
 }
