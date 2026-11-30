@@ -46,3 +46,4 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - Null user with valid JWT → 500; malformed dueDate → NaN keys (L).
 - T006 nit: TaskList shows courseCode next to a title already prefixed '<courseCode>: ' by sync → course shown twice (fix in M2 or QA follow-up)
 - T004: concurrent syncs → unique-index 500 (L); `courses` count misses courses with zero assignments (L)
+- PATCH /api/tasks/:id accepts empty title server-side (L, from T012)
