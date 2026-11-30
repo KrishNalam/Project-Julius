@@ -32,3 +32,5 @@ email, Connect / Switch account / Disconnect / Sync now), and a target-calendar 
 - Interfaces: ARCH routes table (settings + google rows).
 
 ## Log
+
+- 11-29 20:07 PASS; merge held until T008+T010 merged (live app tracks main)

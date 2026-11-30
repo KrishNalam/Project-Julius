@@ -38,3 +38,4 @@
 {"actor": "liaison", "event": "set", "task": "T011", "delegate": "b4b5da29", "note": "", "ts": "2026-11-29T20:04:12"}
 {"actor": "liaison", "event": "set", "task": "T011", "state": "review", "note": "", "ts": "2026-11-29T20:05:30"}
 {"actor": "liaison", "event": "set", "task": "T007", "state": "review", "note": "", "ts": "2026-11-29T20:05:50"}
+{"actor": "liaison", "event": "set", "task": "T011", "note": "PASS; merge held until T008+T010 merged (live app tracks main)", "ts": "2026-11-29T20:07:30"}
