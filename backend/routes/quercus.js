@@ -68,7 +68,7 @@ router.post('/sync', async (req, res, next) => {
                     source: 'quercus',
                     quercus,
                     difficulty,
-                    needsPrep: difficulty >= 3 && !!item.dueDate,
+                    needsPrep: !!item.dueDate,
                 })
                 created++
                 continue
@@ -92,6 +92,21 @@ router.post('/sync', async (req, res, next) => {
             await task.save()
             updated++
         }
+
+        // Backfill (idempotent, runs every sync): prep for every incomplete future Quercus item
+        // unless the user explicitly chose needsPrep
+        const today = new Date().toLocaleDateString('en-CA')
+        await Task.updateMany(
+            {
+                userId,
+                source: 'quercus',
+                needsPrep: false,
+                needsPrepOverridden: { $ne: true },
+                completed: false,
+                dueDate: { $gt: today },
+            },
+            { $set: { needsPrep: true } }
+        )
 
         await replanAndSync(user)
 

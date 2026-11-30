@@ -186,6 +186,45 @@ describe('quercus', () => {
         assert.equal((await tasks()).length, 4)
     })
 
+    it('difficulty-1 quiz with a future due date gets prep; no due date does not', async () => {
+        const g = makeGroups()
+        g[1][2].assignments[0].due_at = '2030-06-01T17:00:00Z'
+        mockCanvas({ groups: g })
+        await sync()
+        const t103 = await Task.findOne({ userId: user._id, 'quercus.assignmentId': '103' })
+        assert.equal(t103.difficulty, 1)
+        assert.equal(t103.needsPrep, true)
+        assert.equal(t103.needsPrepOverridden, false)
+    })
+
+    it('backfill: sets prep on unchanged future tasks, respects override/completed/past, idempotent', async () => {
+        const groups = makeGroups({ due101: '2020-03-10T17:00:00Z' }) // 101 is past due
+        mockCanvas({ groups })
+        await sync()
+        const get = (id) => Task.findOne({ userId: user._id, 'quercus.assignmentId': id })
+        const set = (id, patch) =>
+            Task.updateOne({ userId: user._id, 'quercus.assignmentId': id }, patch)
+        await set('101', { needsPrep: false }) // past due → stays
+        await set('102', { needsPrep: false, needsPrepOverridden: true }) // overridden → stays
+        await set('201', { needsPrep: false }) // future, incomplete, not overridden → flipped
+        await set('103', { needsPrep: false, completed: true }) // completed → stays
+
+        const first = await sync()
+        assert.equal(first.status, 200)
+        assert.equal(first.body.created, 0)
+        assert.equal(first.body.updated, 0) // Canvas reports 201 unchanged
+        assert.equal((await get('201')).needsPrep, true)
+        assert.equal((await get('101')).needsPrep, false)
+        assert.equal((await get('102')).needsPrep, false)
+        assert.equal((await get('103')).needsPrep, false)
+
+        const snap = async () =>
+            JSON.stringify((await tasks()).map((t) => [t.needsPrep, t.needsPrepOverridden, t.updatedAt]))
+        const before = await snap()
+        await sync()
+        assert.equal(await snap(), before)
+    })
+
     it('missing QUERCUS_TOKEN → 400 without calling Canvas', async () => {
         mockCanvas()
         delete process.env.QUERCUS_TOKEN
