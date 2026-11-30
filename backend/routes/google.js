@@ -65,7 +65,7 @@ router.get('/callback', async (req, res) => {
         await user.save()
 
         // Push everything they already have, then land back in the app
-        await gcal.trySync(user, () => gcal.syncAll(user))
+        await gcal.syncAll(user)
         res.redirect(`${FRONTEND_URL}/?google=connected`)
     } catch (err) {
         console.error('Google OAuth callback failed:', err.message)
@@ -80,8 +80,7 @@ router.post('/sync', auth, async (req, res, next) => {
         if (!user?.google?.connected) {
             return res.status(400).json({ error: 'Google Calendar is not connected' })
         }
-        const synced = await gcal.syncAll(user)
-        res.json({ synced })
+        res.json(await gcal.syncAll(user))
     } catch (err) {
         next(err)
     }

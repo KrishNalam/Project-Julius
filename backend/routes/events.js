@@ -38,7 +38,7 @@ router.post('/bulk', async (req, res, next) => {
 
         const user = await User.findById(req.userId)
         for (const event of created) {
-            await gcal.trySync(user, () => gcal.upsertItem(user, event, 'event'))
+            await gcal.pushItem(user, event, 'event')
         }
         await replanAndSync(user)
         res.status(201).json(created)
@@ -47,7 +47,18 @@ router.post('/bulk', async (req, res, next) => {
     }
 })
 
-// PATCH /api/events/:id — flag/unflag for prep, adjust prep hours
+const isValidDateKey = (v) => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+    const [y, m, d] = v.split('-').map(Number)
+    const date = new Date(Date.UTC(y, m - 1, d))
+    return (
+        date.getUTCFullYear() === y &&
+        date.getUTCMonth() === m - 1 &&
+        date.getUTCDate() === d
+    )
+}
+
+// PATCH /api/events/:id — edit title/date, flag/unflag for prep, adjust prep hours
 router.patch('/:id', async (req, res, next) => {
     try {
         const event = await Event.findOne({
@@ -56,12 +67,28 @@ router.patch('/:id', async (req, res, next) => {
         })
         if (!event) return res.status(404).json({ error: 'Event not found' })
 
+        if ('title' in req.body) {
+            if (typeof req.body.title !== 'string' || !req.body.title.trim()) {
+                return res.status(400).json({ error: 'Title cannot be empty' })
+            }
+        }
+        if ('dueDate' in req.body && !isValidDateKey(req.body.dueDate)) {
+            return res.status(400).json({ error: 'dueDate must be YYYY-MM-DD' })
+        }
+
+        const title = 'title' in req.body ? req.body.title.trim() : event.title
+        const dueDate = 'dueDate' in req.body ? req.body.dueDate : event.dueDate
+        const moved = title !== event.title || dueDate !== event.dueDate
+        event.title = title
+        event.dueDate = dueDate
+
         for (const key of ['needsPrep', 'prepHours']) {
             if (key in req.body) event[key] = req.body[key]
         }
         await event.save()
 
         const user = await User.findById(req.userId)
+        if (moved) await gcal.pushItem(user, event, 'event')
         await replanAndSync(user)
         res.json(event)
     } catch (err) {
@@ -80,11 +107,7 @@ router.delete('/by-source/:source', async (req, res, next) => {
 
         const user = await User.findById(req.userId)
         for (const event of events) {
-            if (event.gcalEventId) {
-                await gcal.trySync(user, () =>
-                    gcal.deleteItem(user, event.gcalEventId)
-                )
-            }
+            await gcal.removeItem(user, event.gcalEventId)
         }
         await replanAndSync(user)
         res.json({ deleted: events.length })
@@ -103,9 +126,7 @@ router.delete('/:id', async (req, res, next) => {
         if (!event) return res.status(404).json({ error: 'Event not found' })
 
         const user = await User.findById(req.userId)
-        if (event.gcalEventId) {
-            await gcal.trySync(user, () => gcal.deleteItem(user, event.gcalEventId))
-        }
+        await gcal.removeItem(user, event.gcalEventId)
         await replanAndSync(user)
         res.json({ deleted: true })
     } catch (err) {

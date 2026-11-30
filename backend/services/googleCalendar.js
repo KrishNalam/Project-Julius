@@ -37,19 +37,19 @@ const clientForUser = (user) => {
 const calendarApi = (user) =>
     google.calendar({ version: 'v3', auth: clientForUser(user) })
 
-// Find or create the dedicated "Project Julius" calendar, caching its id
-const ensureCalendar = async (user) => {
+const isActive = (user) => Boolean(user?.google?.connected) && isConfigured()
+
+// gaxios errors carry the HTTP status in a few places
+const errStatus = (err) => err?.response?.status ?? err?.status ?? err?.code
+
+const isGone = (err) => [404, 410].includes(Number(errStatus(err)))
+
+// Calendar every Julius event lives in: the user's chosen one, else find or
+// create the dedicated "Project Julius" calendar and remember its id
+const targetCalendarId = async (user) => {
+    if (user.google.calendarId) return user.google.calendarId
+
     const api = calendarApi(user)
-
-    if (user.google.calendarId) {
-        try {
-            await api.calendars.get({ calendarId: user.google.calendarId })
-            return user.google.calendarId
-        } catch {
-            // Calendar was deleted on Google's side — fall through and recreate
-        }
-    }
-
     const { data: list } = await api.calendarList.list()
     const existing = list.items?.find((c) => c.summary === CALENDAR_NAME)
 
@@ -92,89 +92,126 @@ const toGcalSlotEvent = (slot) => ({
     end: { dateTime: `${slot.date}T${slot.endTime}:00`, timeZone: TIMEZONE },
 })
 
-// Insert or update one item on Google Calendar. Persists gcalEventId.
-const upsertRaw = async (user, item, requestBody) => {
-    const api = calendarApi(user)
-    const calendarId = await ensureCalendar(user)
+// Insert or update one item on Google Calendar. Records the outcome on the
+// item (gcalEventId / gcalSyncError). Returns true if Google now has it.
+// Never throws: a Google failure must not break the CRUD request.
+const pushItem = async (user, doc, kind) => {
+    if (!isActive(user)) return false
+    if (kind !== 'slot' && !doc.dueDate) return false
 
-    if (item.gcalEventId) {
-        try {
-            await api.events.update({
-                calendarId,
-                eventId: item.gcalEventId,
-                requestBody,
-            })
-            return
-        } catch {
-            // Event was deleted on Google's side — recreate below
+    try {
+        const requestBody =
+            kind === 'slot' ? toGcalSlotEvent(doc) : toGcalEvent(doc, kind)
+        const api = calendarApi(user)
+        const calendarId = await targetCalendarId(user)
+
+        let eventId = doc.gcalEventId
+        let patched = false
+        if (eventId) {
+            try {
+                await api.events.patch({ calendarId, eventId, requestBody })
+                patched = true
+            } catch (err) {
+                // Event was deleted on Google's side — recreate below
+                if (!isGone(err)) throw err
+            }
         }
-    }
+        if (!patched) {
+            const { data } = await api.events.insert({ calendarId, requestBody })
+            eventId = data.id
+        }
 
-    const { data } = await api.events.insert({ calendarId, requestBody })
-    item.gcalEventId = data.id
-    await item.save()
+        doc.gcalEventId = eventId
+        doc.gcalSyncError = null
+        await doc.save()
+        return true
+    } catch (err) {
+        console.error('Google Calendar push failed:', err.message)
+        try {
+            doc.gcalSyncError = err.message || 'Google Calendar error'
+            await doc.save()
+        } catch (saveErr) {
+            console.error('Could not record sync error:', saveErr.message)
+        }
+        return false
+    }
 }
 
-const upsertItem = (user, item, kind) =>
-    upsertRaw(user, item, toGcalEvent(item, kind))
-
-const upsertSlot = (user, slot) => upsertRaw(user, slot, toGcalSlotEvent(slot))
-
-const deleteItem = async (user, gcalEventId) => {
-    if (!gcalEventId || !user.google.calendarId) return
-    const api = calendarApi(user)
+// Delete one event from Google. Failures are queued on the user and retried
+// by syncAll. Never throws.
+const removeItem = async (user, gcalEventId) => {
+    if (!gcalEventId || !isActive(user) || !user.google.calendarId) return
+    const calendarId = user.google.calendarId
     try {
-        await api.events.delete({
-            calendarId: user.google.calendarId,
-            eventId: gcalEventId,
-        })
-    } catch {
-        // Already gone — nothing to do
+        await calendarApi(user).events.delete({ calendarId, eventId: gcalEventId })
+    } catch (err) {
+        if (isGone(err)) return // already gone
+        console.error('Google Calendar delete failed:', err.message)
+        try {
+            user.google.pendingDeletes.push({ calendarId, eventId: gcalEventId })
+            await user.save()
+        } catch (saveErr) {
+            console.error('Could not queue delete:', saveErr.message)
+        }
     }
+}
+
+// Retry queued deletes, keeping the ones that fail again
+const retryPendingDeletes = async (user) => {
+    const pending = [...(user.google.pendingDeletes ?? [])]
+    if (pending.length === 0) return
+    const api = calendarApi(user)
+    const remaining = []
+    for (const { calendarId, eventId } of pending) {
+        try {
+            await api.events.delete({ calendarId, eventId })
+        } catch (err) {
+            if (!isGone(err)) remaining.push({ calendarId, eventId })
+        }
+    }
+    user.google.pendingDeletes = remaining
+    await user.save()
 }
 
 // Push every dated task, document event, and prep slot for this user
 const syncAll = async (user) => {
+    if (!isActive(user)) return { synced: 0, failed: 0 }
+
+    try {
+        await retryPendingDeletes(user)
+    } catch (err) {
+        console.error('Google Calendar delete retry failed:', err.message)
+    }
+
     const [tasks, events, slots] = await Promise.all([
         Task.find({ userId: user._id, dueDate: { $ne: '' } }),
         Event.find({ userId: user._id }),
         PrepSlot.find({ userId: user._id }),
     ])
 
-    let synced = 0
-    for (const task of tasks) {
-        await upsertItem(user, task, 'task')
-        synced++
-    }
-    for (const event of events) {
-        await upsertItem(user, event, 'event')
-        synced++
-    }
-    for (const slot of slots) {
-        await upsertSlot(user, slot)
-        synced++
-    }
-    return synced
-}
+    const jobs = [
+        ...tasks.map((t) => [t, 'task']),
+        ...events.map((e) => [e, 'event']),
+        ...slots.filter((s) => s.skipped !== true).map((s) => [s, 'slot']),
+    ]
 
-// Best-effort wrapper: sync failures must never break the CRUD request
-const trySync = async (user, fn) => {
-    if (!user?.google?.connected || !isConfigured()) return
-    try {
-        await fn()
-    } catch (err) {
-        console.error('Google Calendar sync failed:', err.message)
+    let synced = 0
+    let failed = 0
+    for (const [doc, kind] of jobs) {
+        if (await pushItem(user, doc, kind)) synced++
+        else failed++
     }
+    return { synced, failed }
 }
 
 module.exports = {
     isConfigured,
     createOAuthClient,
-    ensureCalendar,
-    upsertItem,
-    upsertSlot,
-    deleteItem,
+    calendarApi,
+    isActive,
+    targetCalendarId,
+    pushItem,
+    removeItem,
     syncAll,
-    trySync,
     CALENDAR_NAME,
 }

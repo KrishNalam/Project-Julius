@@ -16,7 +16,13 @@ const userSchema = new mongoose.Schema(
             refreshToken: String,
             expiryDate: Number,
             calendarId: String,
+            email: String,
+            // Google events whose delete failed; retried on the next syncAll
+            pendingDeletes: [
+                { calendarId: String, eventId: String, _id: false },
+            ],
         },
+        quercus: { token: String, baseUrl: String }, // never returned unmasked
     },
     { timestamps: true }
 )

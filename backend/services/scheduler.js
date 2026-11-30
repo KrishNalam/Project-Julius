@@ -235,18 +235,16 @@ const replan = async (userId) => {
     return { slots: created, warnings, changed: true, removedSlots: oldSlots }
 }
 
-// Replan and mirror the result to Google Calendar (best-effort)
+// Replan and mirror the result to Google Calendar (failures are recorded, never thrown)
 const replanAndSync = async (user) => {
     const result = await replan(user._id)
     if (result.changed) {
-        await gcal.trySync(user, async () => {
-            for (const old of result.removedSlots) {
-                if (old.gcalEventId) await gcal.deleteItem(user, old.gcalEventId)
-            }
-            for (const slot of result.slots) {
-                await gcal.upsertSlot(user, slot)
-            }
-        })
+        for (const old of result.removedSlots) {
+            await gcal.removeItem(user, old.gcalEventId)
+        }
+        for (const slot of result.slots) {
+            await gcal.pushItem(user, slot, 'slot')
+        }
     }
     return result
 }

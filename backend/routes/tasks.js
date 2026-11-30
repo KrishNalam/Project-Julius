@@ -49,9 +49,7 @@ router.post('/', async (req, res, next) => {
         })
 
         const user = await User.findById(req.userId)
-        if (task.dueDate) {
-            await gcal.trySync(user, () => gcal.upsertItem(user, task, 'task'))
-        }
+        await gcal.pushItem(user, task, 'task')
         await replanAndSync(user)
         res.status(201).json(task)
     } catch (err) {
@@ -86,11 +84,12 @@ router.patch('/:id', async (req, res, next) => {
 
         const user = await User.findById(req.userId)
         if (task.dueDate) {
-            await gcal.trySync(user, () => gcal.upsertItem(user, task, 'task'))
+            await gcal.pushItem(user, task, 'task')
         } else if (task.gcalEventId) {
             // Due date removed — take it off the calendar
-            await gcal.trySync(user, () => gcal.deleteItem(user, task.gcalEventId))
+            await gcal.removeItem(user, task.gcalEventId)
             task.gcalEventId = undefined
+            task.gcalSyncError = null
             await task.save()
         }
         await replanAndSync(user)
@@ -110,9 +109,7 @@ router.delete('/:id', async (req, res, next) => {
         if (!task) return res.status(404).json({ error: 'Task not found' })
 
         const user = await User.findById(req.userId)
-        if (task.gcalEventId) {
-            await gcal.trySync(user, () => gcal.deleteItem(user, task.gcalEventId))
-        }
+        await gcal.removeItem(user, task.gcalEventId)
         await replanAndSync(user)
         res.json({ deleted: true })
     } catch (err) {
