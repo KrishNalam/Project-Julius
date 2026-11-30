@@ -1,11 +1,11 @@
 ---
 id: T012
 title: Frontend inline edits: task/event title+date, prep slot move/skip, sync-error badge
-state: todo
+state: doing
 deps: T011
 milestone: 2
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd frontend && npm ci && npm run build
 ---
