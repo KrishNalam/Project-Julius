@@ -16,6 +16,7 @@ const eventSchema = new mongoose.Schema(
         needsPrep: { type: Boolean, default: false }, // flagged for prep time
         prepHours: { type: Number, default: 1, min: 0.5, max: 40 },
         gcalEventId: String, // set once synced to Google Calendar
+        gcalSyncError: { type: String, default: null }, // last Google error; null = in sync
     },
     { timestamps: true }
 )

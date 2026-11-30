@@ -17,6 +17,7 @@ const prepSlotSchema = new mongoose.Schema(
         startTime: { type: String, required: true }, // 'HH:MM'
         endTime: { type: String, required: true }, // 'HH:MM'
         gcalEventId: String,
+        gcalSyncError: { type: String, default: null }, // last Google error; null = in sync
     },
     { timestamps: true }
 )

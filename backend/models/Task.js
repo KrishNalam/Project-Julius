@@ -38,6 +38,7 @@ const taskSchema = new mongoose.Schema(
             url: String,
         },
         gcalEventId: String, // set once synced to Google Calendar
+        gcalSyncError: { type: String, default: null }, // last Google error; null = in sync
     },
     { timestamps: true }
 )
