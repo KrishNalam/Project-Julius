@@ -1,7 +1,7 @@
 ---
 id: T001
 title: Test harness + app/server split
-state: doing
+state: review
 deps: 
 milestone: 1
 machine: erebus
