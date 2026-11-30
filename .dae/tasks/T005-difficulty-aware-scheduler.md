@@ -1,7 +1,7 @@
 ---
 id: T005
 title: Difficulty-aware scheduler
-state: review
+state: merged
 deps: T002
 milestone: 1
 machine: erebus
@@ -33,3 +33,4 @@ difficulty-scaled lookback, and blocks spread across the window instead of clust
 ## Log
 
 - 11-29 19:47 BLOCK r1: scheduler.js:207 pass-0 break skips fallback to all days when preferred days are full
+- 11-29 19:50 merged by queue, tests green
