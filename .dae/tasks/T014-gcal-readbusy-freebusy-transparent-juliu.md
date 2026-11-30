@@ -1,7 +1,7 @@
 ---
 id: T014
 title: gcal.readBusy (freebusy) + transparent Julius events + busy status in settings + gcalMock freebusy
-state: doing
+state: review
 deps: 
 milestone: 3
 machine: erebus
