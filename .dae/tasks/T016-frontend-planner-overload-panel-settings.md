@@ -1,7 +1,7 @@
 ---
 id: T016
 title: Frontend: Planner overload panel + Settings busy-time status
-state: doing
+state: review
 deps: 
 milestone: 3
 machine: erebus
