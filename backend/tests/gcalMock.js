@@ -21,6 +21,8 @@ function mockGoogle() {
     const g = {
         calls: [],
         calendars: DEFAULT_CALENDARS(),
+        busy: {}, // calendarId → [{ start: ISO, end: ISO }] backing freebusy.query
+        busyErrors: {}, // calendarId → [{ domain, reason }]
     }
     const failures = {} // method → [status, …]
     let counter = 0
@@ -41,7 +43,30 @@ function mockGoogle() {
         return handler(params)
     }
 
+    // Add a local-time busy block ('YYYY-MM-DD', 'HH:MM', 'HH:MM') to a calendar
+    g.addBusy = (dateKey, start, end, calendarId = 'primary') => {
+        ;(g.busy[calendarId] ??= []).push({
+            start: new Date(`${dateKey}T${start}:00`).toISOString(),
+            end: new Date(`${dateKey}T${end}:00`).toISOString(),
+        })
+    }
+
     g.api = {
+        freebusy: {
+            query: call('freebusy.query', ({ requestBody } = {}) => ({
+                data: {
+                    calendars: Object.fromEntries(
+                        (requestBody?.items ?? []).map(({ id }) => [
+                            id,
+                            {
+                                busy: g.busy[id] ?? [],
+                                ...(g.busyErrors[id] ? { errors: g.busyErrors[id] } : {}),
+                            },
+                        ])
+                    ),
+                },
+            })),
+        },
         events: {
             insert: call('events.insert', () => ({ data: { id: `evt_${++counter}` } })),
             patch: call('events.patch', ({ eventId }) => ({ data: { id: eventId } })),

@@ -200,6 +200,7 @@ describe('settings', () => {
             const before = await getSettings()
             assert.equal(before.body.google.configured, true)
             assert.equal(before.body.google.connected, false)
+            assert.equal(before.body.google.busy.on, false)
 
             await g.connect(user)
             const res = await getSettings()
@@ -208,6 +209,7 @@ describe('settings', () => {
                 connected: true,
                 email: 'me@gmail.com',
                 calendarId: 'cal_julius',
+                busy: { on: true, lastReadAt: null, error: null },
             })
             // OAuth tokens never leak through settings
             assert.ok(!raw(res).includes('refreshToken'))
