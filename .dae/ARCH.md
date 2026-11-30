@@ -29,7 +29,7 @@ Express 5 + Mongoose API (`backend/`, CommonJS) and React 19 + Vite SPA (`fronte
                                          └──▶ scheduler.replanAndSync  (per-user lock + slot diff → only changed slots hit Google)
 ```
 
-### Data model (T008 unless noted)
+### Data model (T007 unless noted)
 ```js
 // Task, Event, PrepSlot
 gcalSyncError: { type: String, default: null },        // last Google error message; null = in sync
@@ -37,13 +37,13 @@ gcalSyncError: { type: String, default: null },        // last Google error mess
 quercus: { token: String, baseUrl: String },            // never returned unmasked
 google: { …existing, email: String,
           pendingDeletes: [{ calendarId: String, eventId: String, _id: false }] },
-// PrepSlot (T010)
+// PrepSlot (T009)
 pinned:  { type: Boolean, default: false },             // user moved it; replan keeps it as-is
 skipped: { type: Boolean, default: false },             // user deleted it; keeps its window busy, hidden from API
 ```
 
-### `services/googleCalendar.js` (T008; T011 appends listCalendars/moveToCalendar)
-Replaces `trySync`, `upsertItem`, `upsertSlot`, `deleteItem`, `ensureCalendar` (all removed; T008 converts every caller).
+### `services/googleCalendar.js` (T007; T010 appends listCalendars/moveToCalendar)
+Replaces `trySync`, `upsertItem`, `upsertSlot`, `deleteItem`, `ensureCalendar` (all removed; T007 converts every caller).
 ```js
 isConfigured() → bool                         // unchanged
 createOAuthClient() → OAuth2                  // unchanged
@@ -63,7 +63,7 @@ removeItem(user, gcalEventId) → Promise<void>
 syncAll(user) → Promise<{ synced, failed }>
   // { synced:0, failed:0 } if !isActive. Retries pendingDeletes (keeps the ones that fail again), then pushItem for
   // every Task with dueDate, every Event, every PrepSlot with skipped !== true. failed = pushItem false count.
-// T011:
+// T010:
 listCalendars(user) → Promise<[{ id, summary, primary: bool }]>   // calendarList.list({ minAccessRole: 'writer' }).data.items
 moveToCalendar(user, newId) → Promise<{ moved, failed }>          // see AC5 below
 ```
@@ -73,28 +73,28 @@ Error status read as `err.response?.status ?? err.status ?? err.code` (gaxios). 
 ### Routes
 | Route | Owner | Contract |
 |---|---|---|
-| `GET /api/settings` | T009 | 200 `{ quercus: { baseUrl, token: '••••abcd'\|null, tokenSource: 'user'\|'env'\|null }, google: { configured, connected, email: string\|null, calendarId: string\|null } }`. `baseUrl` = saved \|\| env `QUERCUS_BASE_URL` \|\| `https://q.utoronto.ca`. Mask = `'••••' + token.slice(-4)`. |
-| `PUT /api/settings/quercus` | T009 | body `{ token?, baseUrl? }`; omitted = unchanged, `''`/`null` = clear; token trimmed; baseUrl must parse with `new URL` and be http/https (else 400 `{error}`), trailing `/` stripped. 200 → same object as GET `.quercus`. |
-| `POST /api/quercus/sync` | T009 | token = `user.quercus.token \|\| env QUERCUS_TOKEN`; baseUrl as above. Neither → 400 `{ error: 'No Quercus token — add one in Settings or set QUERCUS_TOKEN in backend/.env' }`. Rest unchanged. |
-| `GET /api/google/status` | T011 | `{ configured, connected, email, calendarId }` |
-| `GET /api/google/auth-url` | T011 | `prompt: 'select_account consent'`, scopes `calendar` + `openid` + `email`. |
-| `GET /api/google/callback` | T011 | email = `jwt.decode(tokens.id_token)?.email` (no extra Google call). If email ≠ stored `google.email` → clear `calendarId` + `pendingDeletes`. Save email, then `syncAll`. |
-| `DELETE /api/google/disconnect` | T011 | clears tokens + `connected:false`, **keeps** `email` + `calendarId` (same-account reconnect keeps the chosen calendar). "Switch account" in UI = disconnect → auth-url. |
-| `GET /api/google/calendars` | T011 | not connected → 400. 200 `{ calendars: [{id, summary, primary}], selected: calendarId\|null }`. Google error → 502 `{error}`. |
-| `PUT /api/google/calendar` | T011 | body `{ calendarId }`; `'new'` → `calendars.insert({summary:'Project Julius'})`; otherwise must be in `listCalendars` → else 400. Same as current → 200 `{calendarId, moved:0, failed:0}`. Else `moveToCalendar`, save, 200 `{ calendarId, moved, failed }`. |
-| `POST /api/google/sync` | T008 | 200 `{ synced, failed }` (not connected → 400 as today). |
-| `PATCH /api/events/:id` | T008 | now also accepts `title` (non-empty) and `dueDate` (`YYYY-MM-DD`, else 400); pushes to Google when either changes. |
-| `GET /api/planner` | T010 | unchanged shape `{slots, warnings}`; slots exclude `skipped`. |
-| `PATCH /api/planner/slots/:id` | T010 | body `{ date?, startTime?, endTime? }` (`YYYY-MM-DD`, `HH:MM`, start < end, else 400; 404 if not the user's). Sets `pinned:true`, saves, `pushItem(slot)` (events.patch), then `replanAndSync`; 200 slot. |
-| `DELETE /api/planner/slots/:id` | T010 | sets `skipped:true, pinned:false`, `removeItem(gcalEventId)`, unsets `gcalEventId`, saves, `replanAndSync` (the block is re-placed elsewhere); 200 `{ deleted: true }`. |
+| `GET /api/settings` | T008 | 200 `{ quercus: { baseUrl, token: '••••abcd'\|null, tokenSource: 'user'\|'env'\|null }, google: { configured, connected, email: string\|null, calendarId: string\|null } }`. `baseUrl` = saved \|\| env `QUERCUS_BASE_URL` \|\| `https://q.utoronto.ca`. Mask = `'••••' + token.slice(-4)`. |
+| `PUT /api/settings/quercus` | T008 | body `{ token?, baseUrl? }`; omitted = unchanged, `''`/`null` = clear; token trimmed; baseUrl must parse with `new URL` and be http/https (else 400 `{error}`), trailing `/` stripped. 200 → same object as GET `.quercus`. |
+| `POST /api/quercus/sync` | T008 | token = `user.quercus.token \|\| env QUERCUS_TOKEN`; baseUrl as above. Neither → 400 `{ error: 'No Quercus token — add one in Settings or set QUERCUS_TOKEN in backend/.env' }`. Rest unchanged. |
+| `GET /api/google/status` | T010 | `{ configured, connected, email, calendarId }` |
+| `GET /api/google/auth-url` | T010 | `prompt: 'select_account consent'`, scopes `calendar` + `openid` + `email`. |
+| `GET /api/google/callback` | T010 | email = `jwt.decode(tokens.id_token)?.email` (no extra Google call). If email ≠ stored `google.email` → clear `calendarId` + `pendingDeletes`. Save email, then `syncAll`. |
+| `DELETE /api/google/disconnect` | T010 | clears tokens + `connected:false`, **keeps** `email` + `calendarId` (same-account reconnect keeps the chosen calendar). "Switch account" in UI = disconnect → auth-url. |
+| `GET /api/google/calendars` | T010 | not connected → 400. 200 `{ calendars: [{id, summary, primary}], selected: calendarId\|null }`. Google error → 502 `{error}`. |
+| `PUT /api/google/calendar` | T010 | body `{ calendarId }`; `'new'` → `calendars.insert({summary:'Project Julius'})`; otherwise must be in `listCalendars` → else 400. Same as current → 200 `{calendarId, moved:0, failed:0}`. Else `moveToCalendar`, save, 200 `{ calendarId, moved, failed }`. |
+| `POST /api/google/sync` | T007 | 200 `{ synced, failed }` (not connected → 400 as today). |
+| `PATCH /api/events/:id` | T007 | now also accepts `title` (non-empty) and `dueDate` (`YYYY-MM-DD`, else 400); pushes to Google when either changes. |
+| `GET /api/planner` | T009 | unchanged shape `{slots, warnings}`; slots exclude `skipped`. |
+| `PATCH /api/planner/slots/:id` | T009 | body `{ date?, startTime?, endTime? }` (`YYYY-MM-DD`, `HH:MM`, start < end, else 400; 404 if not the user's). Sets `pinned:true`, saves, `pushItem(slot)` (events.patch), then `replanAndSync`; 200 slot. |
+| `DELETE /api/planner/slots/:id` | T009 | sets `skipped:true, pinned:false`, `removeItem(gcalEventId)`, unsets `gcalEventId`, saves, `replanAndSync` (the block is re-placed elsewhere); 200 `{ deleted: true }`. |
 
 ### Direct edits (AC4)
-Every create/edit/delete route calls `pushItem`/`removeItem` inline (tasks already did; T008 swaps the helpers, events
+Every create/edit/delete route calls `pushItem`/`removeItem` inline (tasks already did; T007 swaps the helpers, events
 PATCH gains title/date). Google failure never fails the request: the item is saved with `gcalSyncError`; deletes that
 fail land in `user.google.pendingDeletes`. "Retry on next sync" = `POST /api/google/sync` / callback `syncAll`.
 Tasks/events are all-day — there is no task/event time field; "time" edits apply to prep slots only.
 
-### Planner churn fix (backlog H, T010)
+### Planner churn fix (backlog H, T009)
 `replanAndSync` today wipes **all** slots and their Google events whenever anything changes, and two concurrent
 calls (React StrictMode double effect, mutation + `GET /api/planner`) both `deleteMany`+`insertMany` → duplicate
 slots. AC4 makes every edit trigger this, so it's fixed in M2:
@@ -108,7 +108,7 @@ slots. AC4 makes every edit trigger this, so it's fixed in M2:
   Skipped slots: occupy their window only. Both are deleted when their item is gone / unflagged / completed / past.
 - `GET /api/planner` keeps replanning (day rollover) — now a cheap no-op under lock + diff. Frontend untouched.
 
-### Calendar switch (AC5, T011)
+### Calendar switch (AC5, T010)
 `moveToCalendar(user, newId)`: `old = user.google.calendarId`. If old: for each Task/Event (`dueDate >= today`) and
 PrepSlot (`date >= today`, not skipped) with `gcalEventId` → `events.move({ calendarId: old, eventId, destination: newId })`
 (`moved++`, id unchanged). On failure: push `{calendarId: old, eventId}` to `pendingDeletes`, unset `gcalEventId`,
@@ -116,7 +116,7 @@ set `gcalSyncError`, `failed++` (next sync deletes the old copy and inserts in t
 `user.google.calendarId = newId`, save. Past items are left in the old calendar. Only ids Julius stored are touched.
 
 ### Test strategy (M2)
-- **googleapis is stubbed**: `tests/gcalMock.js` (T008):
+- **googleapis is stubbed**: `tests/gcalMock.js` (T007):
   ```js
   const g = mockGoogle()   // sets GOOGLE_CLIENT_ID/SECRET, mock.method(google, 'calendar', () => g.api)
   g.calls                  // [{ method: 'events.insert', params }] in call order
@@ -129,8 +129,8 @@ set `gcalSyncError`, `failed++` (next sync deletes the old copy and inserts in t
   //      calendarList.list({minAccessRole:'writer'}) (filters owner/writer), calendars.{get, insert→{data:{id:'cal_<n>',summary}}}
   ```
   Without `g.connect`, users are unconnected and every gcal call is a no-op (existing tests unaffected).
-- New test files per task (no two parallel tasks share a test file): `gcal.test.js` (T008), `settings.test.js` (T009),
-  `planner.test.js` (T010), `google.test.js` (T011). Areas: `gcal`, `settings`, `planner`, `google`.
+- New test files per task (no two parallel tasks share a test file): `gcal.test.js` (T007), `settings.test.js` (T008),
+  `planner.test.js` (T009), `google.test.js` (T010). Areas: `gcal`, `settings`, `planner`, `google`.
 - Full suite unchanged: `cd backend && npm ci && npm test && cd ../frontend && npm ci && npm run build`.
 
 ## Key decisions (M2)
@@ -144,7 +144,7 @@ set `gcalSyncError`, `failed++` (next sync deletes the old copy and inserts in t
 
 ## Milestones
 1. M1 ✅ T001–T006.
-2. M2 (detailed): Settings UI + direct Google Calendar control — T008–T013.
+2. M2 (detailed): Settings UI + direct Google Calendar control — T007–T012.
 3. M3: Gmail read-only → Claude Haiku extracts deadlines → user-confirmed events.
 4. M4: "Tell Julius" chat → rules/overrides via Claude tool calls.
 5. M5: Study overview per PrepSlot.
@@ -154,4 +154,4 @@ set `gcalSyncError`, `failed++` (next sync deletes the old copy and inserts in t
 - Live data: existing slots have no `pinned/skipped` (defaults false — fine). Existing tasks may hold gcalEventIds in
   "Project Julius"; first M2 replan with diffing keeps them.
 - `id_token` only arrives when `openid` scope is granted — existing connection has no email until reconnect (UI shows "reconnect to see account").
-- Frontend tasks (T012, T013) build against this doc only; `npm run build` doesn't exercise the API, so the reviewer must check request shapes by hand.
+- Frontend tasks (T011, T012) build against this doc only; `npm run build` doesn't exercise the API, so the reviewer must check request shapes by hand.
