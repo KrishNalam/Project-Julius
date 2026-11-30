@@ -41,3 +41,4 @@
 {"actor": "liaison", "event": "set", "task": "T011", "note": "PASS; merge held until T008+T010 merged (live app tracks main)", "ts": "2026-11-29T20:07:30"}
 {"actor": "liaison", "event": "set", "task": "T007", "state": "merged", "note": "merged by queue, tests green; changed files outside 'Files touched': backend/models/Event.js, backend/models/PrepSlot.js, backend/models/Task.js, backend/models/User.js, backend/routes/events.js, backend/routes/google.js, backend/routes/tasks.js, backend/services/scheduler.js, backend/tests/gcal.test.js, backend/tests/gcalMock.js", "ts": "2026-11-29T20:08:14"}
 {"actor": "liaison", "event": "set", "task": "T008", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:08:16"}
+{"actor": "liaison", "event": "set", "task": "T009", "state": "doing", "machine": "erebus", "model": "claude-sonnet-5-5", "note": "", "ts": "2026-11-29T20:08:16"}

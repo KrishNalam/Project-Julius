@@ -1,11 +1,11 @@
 ---
 id: T009
 title: Planner: per-user lock, slot diffing, pin/skip slot routes
-state: todo
+state: doing
 deps: T007
 milestone: 2
-machine: 
-model: 
+machine: erebus
+model: claude-sonnet-5-5
 rounds: 0
 test: cd backend && npm ci && npm test
 ---
