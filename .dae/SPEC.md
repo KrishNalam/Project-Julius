@@ -28,7 +28,7 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - AC5: Switching calendar moves future Julius-owned events: deletes them from the old calendar and recreates them in the new one (ids updated); events Julius didn't create are never touched.
 - AC6: Tests mock googleapis (no network); `npm test` stays green.
 
-## Milestone 3 (this build) — Planning v2: plan ahead for everything, realistically
+## Milestone 3 (done) — Planning v2: plan ahead for everything, realistically
 - AC1: Every incomplete Quercus item with a future due date gets prep (difficulty 1 → 1h) — no difficulty threshold. One-time backfill sets needsPrep on existing future, incomplete synced tasks; re-sync keeps a user's explicit "no prep" choice (needsPrepOverridden).
 - AC2: Busy-time aware: when Google is connected, the planner reads busy times (freebusy.query on the user's primary + target calendars, excluding Julius-created prep events) for the planning horizon and never places prep over them. Google failure → plan without busy data and surface a warning; never crash.
 - AC3: Most-constrained-first: items are placed in order of (fewest available hours in their window ÷ hours needed), so short-window items aren't crowded out by long-window ones; ties by due date then difficulty desc.
@@ -57,3 +57,4 @@ Multi-user hardening, deployment, Gmail, LLM features.
 - PATCH /api/tasks/:id accepts empty title server-side (L, from T012)
 - Planner.jsx:104 skip error opens edit form with stale draft (L, T012 nit)
 - Sass deprecations (@import, darken/lighten) will break on Dart Sass 3 (L)
+- Overload header shows only unfit items ("needs 4h, only 0h fit") though 6h for that due date were placed — show total demand vs placed for the date (L/UX, M3 QA)
