@@ -1,0 +1,10 @@
+flowchart TD
+    UI[React frontend<br/>TaskList difficulty control · Sync Quercus button] -->|POST /api/quercus/sync| QR[routes/quercus.js]
+    UI -->|PATCH /api/tasks/:id difficulty| TR[routes/tasks.js]
+    QR --> QC[services/quercus.js<br/>Canvas client · Link pagination · /assignments only]
+    QC -->|token from .env| CANVAS[(Quercus Canvas API)]
+    QR -->|fetch all first, then upsert by canvasId| TASK[(Task<br/>difficulty · difficultyOverridden · prepHours null=auto · canvasId)]
+    TR --> TASK
+    DIF[services/difficulty.js<br/>type+weight → 1-5 · prepHours · lookback] --> QR & TR & SCH
+    TASK --> SCH[services/scheduler.js<br/>rule > manual > difficulty · spread blocks]
+    SCH --> PS[(PrepSlot)] --> GCAL[(Google Calendar)]

@@ -1,0 +1,7 @@
+flowchart LR
+    T001[T001 test harness + app/server split] --> T002[T002 difficulty + Task schema + routes]
+    T001 --> T003[T003 Canvas client]
+    T001 --> T006[T006 frontend: difficulty + Sync button]
+    T002 --> T004[T004 Quercus sync route]
+    T003 --> T004
+    T002 --> T005[T005 difficulty-aware scheduler]

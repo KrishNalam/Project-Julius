@@ -30,3 +30,9 @@ Multi-user hardening, deployment, Gmail, LLM features.
 ## Constraints
 - Secrets only in backend/.env (gitignored). Tests must never call real Canvas/Google/Anthropic — mock fetch.
 - Node ≥ 22 (erebus has it at ~/.local/node/bin).
+
+## Backlog from M1 blind review (not in M1)
+- GET /api/planner replans on every read + App.jsx double-refresh → duplicate PrepSlots / GCal churn; needs per-user lock + slot diffing (H).
+- addRule in App.jsx appends instead of replacing working-hours/daily-cap → ghost rule, 404 on delete (M).
+- Document import titles = matched date text ("next Friday") (M).
+- Null user with valid JWT → 500; malformed dueDate → NaN keys (L).
