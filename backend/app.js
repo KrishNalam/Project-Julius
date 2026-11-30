@@ -10,6 +10,7 @@ const googleRouter = require('./routes/google')
 const rulesRouter = require('./routes/rules')
 const plannerRouter = require('./routes/planner')
 const quercusRouter = require('./routes/quercus')
+const settingsRouter = require('./routes/settings')
 
 const app = express()
 
@@ -25,6 +26,7 @@ app.use('/api/documents', auth, documentsRouter)
 app.use('/api/rules', auth, rulesRouter)
 app.use('/api/planner', auth, plannerRouter)
 app.use('/api/quercus', auth, quercusRouter)
+app.use('/api/settings', auth, settingsRouter)
 
 // Error handler — surfaces parse/upload failures as JSON
 app.use((err, req, res, next) => {
